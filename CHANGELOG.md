@@ -4,6 +4,11 @@ All notable Groovefolio changes are recorded here. Historical ticket IDs retain 
 
 ## Unreleased
 
+### Polish
+- Example text in empty fields is muted, and Add record's examples start with “e.g.”, so they no longer look like something already typed.
+- Discover's favourite-artist lines wrap at large text sizes instead of being cut off.
+- A record you've just added always shows in Collection: a genre filter or search that would hide it is turned off (sorting is kept).
+
 ### Drafts
 - Add record and Edit record keep what you've typed if Android closes the app in the background (for example while you pick a photo), it crashes, or you swipe it away. Next time, Collection offers “Pick up where you left off?”, and the form fills itself back in with a Discard option. Saving, or leaving the form normally, clears the draft.
 

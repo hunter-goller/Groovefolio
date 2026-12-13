@@ -44,6 +44,8 @@ abstract final class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: tokens.surface,
+        // Examples in empty fields must not look like something typed.
+        hintStyle: TextStyle(color: tokens.textMuted.withValues(alpha: 0.7)),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(tokens.radiusMedium),
           borderSide: BorderSide.none,

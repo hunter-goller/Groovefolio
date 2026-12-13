@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vinyl_app/db/app_database.dart';
 import 'package:vinyl_app/features/albums/screens/collection_screen.dart';
+import 'package:vinyl_app/providers/album_providers.dart';
 import 'package:vinyl_app/providers/repository_providers.dart';
 import 'package:vinyl_app/theme/app_theme.dart';
 import 'package:vinyl_app/types/side_played.dart';
@@ -157,6 +158,45 @@ void main() {
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the search box empties when the search is cleared elsewhere', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          albumRepositoryProvider.overrideWithValue(_FakeAlbumRepository()),
+          artistRepositoryProvider.overrideWithValue(_FakeArtistRepository()),
+          playRepositoryProvider.overrideWithValue(_FakePlayRepository()),
+          genreRepositoryProvider.overrideWithValue(
+            const _FakeGenreRepository([]),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const CollectionScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Search collection'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('collection-search-field')),
+      'nirvana',
+    );
+    await tester.pumpAndSettle();
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(CollectionScreen)),
+    );
+    container.read(collectionFiltersProvider.notifier).setSearchQuery('');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('collection-search-field')), findsNothing);
+    expect(find.text('nirvana'), findsNothing);
   });
 
   testWidgets('hides Add record FAB while collection search is open', (
