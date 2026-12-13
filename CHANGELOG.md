@@ -4,6 +4,11 @@ All notable Groovefolio changes are recorded here. Historical ticket IDs retain 
 
 ## Unreleased
 
+### Forms
+- Edit record's Save at the top works as soon as the record shows; it used to stay greyed out until something else redrew the screen.
+- Edit record waits for a record's genres before showing the form, so they're never missing.
+- Error messages under narrow fields wrap instead of being cut off, and the year message is shorter: “Use a year 1900–2027”.
+
 ### Robustness
 - One damaged or unknown “side played” value no longer stops Collection, Stats and Discover from loading; it is read as a full-album play.
 - Unknown links and paths show a “Page not found” screen with a way back to Collection instead of the router’s default error page.
