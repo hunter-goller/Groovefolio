@@ -26,14 +26,13 @@ class BackendResponse {
   }
 }
 
-typedef BackendSender =
-    Future<BackendResponse> Function(
-      String method,
-      Uri uri,
-      Map<String, String> headers,
-      String? body,
-      int limit,
-    );
+typedef BackendSender = Future<BackendResponse> Function(
+  String method,
+  Uri uri,
+  Map<String, String> headers,
+  String? body,
+  int limit,
+);
 
 class BackendError implements Exception {
   const BackendError(this.status, this.code, this.retryAfter);

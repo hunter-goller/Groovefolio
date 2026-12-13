@@ -29,8 +29,10 @@ abstract interface class INfcDeliveryContextService {
   Future<void> showExternalMessage(String message);
 }
 
-typedef NfcDeliveryMethodInvoker =
-    Future<Object?> Function(String method, Map<String, Object?>? arguments);
+typedef NfcDeliveryMethodInvoker = Future<Object?> Function(
+  String method,
+  Map<String, Object?>? arguments,
+);
 
 /// Method-channel adapter for native intent classification and task cleanup.
 /// Missing classification falls back to a visible foreground confirmation.

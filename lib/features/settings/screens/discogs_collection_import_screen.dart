@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:vinyl_app/features/onboarding/tracks/spotlight/spotlight_target.dart';
 import 'package:vinyl_app/features/onboarding/tracks/tutorial_session.dart';
 import 'package:vinyl_app/providers/album_providers.dart';
@@ -336,8 +336,7 @@ class _PreviewState extends StatelessWidget {
                     SizedBox(height: tokens.space12),
                     const _InfoPanel(
                       icon: Icons.info_outline_rounded,
-                      message:
-                          'Collection data and release metadata provided by Discogs.',
+                      message: 'Collection data and release metadata provided by Discogs.',
                     ),
                     if (preview.nonVinylIgnored > 0) ...[
                       SizedBox(height: tokens.space12),

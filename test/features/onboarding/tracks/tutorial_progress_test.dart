@@ -90,9 +90,8 @@ void main() {
   group('migration from the old walkthrough', () {
     test('someone who finished or started it has seen the intro', () async {
       expect(
-        (await migrateFromWalkthrough(
-          MemoryLegacyStore(completed: true),
-        )).introSeen,
+        (await migrateFromWalkthrough(MemoryLegacyStore(completed: true)))
+            .introSeen,
         isTrue,
       );
       expect(

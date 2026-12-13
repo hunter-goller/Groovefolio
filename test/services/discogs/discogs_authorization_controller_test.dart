@@ -139,27 +139,22 @@ void main() {
     );
     expect(auth.checks, 1);
   });
-  test(
-    'cold-start check recovers pending state and cancellation refreshes account',
-    () async {
-      final controller = container.read(
-        discogsAuthorizationControllerProvider.notifier,
-      );
-      await controller.checkAuthorization();
-      expect(
-        container
-            .read(discogsAuthorizationControllerProvider)
-            .isAwaitingCallback,
-        isTrue,
-      );
-      await controller.cancelAuthorization();
-      expect(auth.canceled, isTrue);
-      expect(
-        container.read(discogsAuthorizationControllerProvider).status,
-        DiscogsAuthorizationStatus.idle,
-      );
-    },
-  );
+  test('cold-start check recovers pending state and cancellation refreshes account', () async {
+    final controller = container.read(
+      discogsAuthorizationControllerProvider.notifier,
+    );
+    await controller.checkAuthorization();
+    expect(
+      container.read(discogsAuthorizationControllerProvider).isAwaitingCallback,
+      isTrue,
+    );
+    await controller.cancelAuthorization();
+    expect(auth.canceled, isTrue);
+    expect(
+      container.read(discogsAuthorizationControllerProvider).status,
+      DiscogsAuthorizationStatus.idle,
+    );
+  });
   test(
     'failed server verification shows failure without claiming connection',
     () async {

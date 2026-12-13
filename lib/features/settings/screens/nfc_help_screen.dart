@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:vinyl_app/services/nfc/nfc_platform_adapter.dart';
 import 'package:vinyl_app/services/nfc/nfc_service.dart';
@@ -44,9 +44,8 @@ final nfcHelpLinkLauncherProvider = Provider<Future<bool> Function(Uri)>((ref) {
   return (uri) => launchUrl(uri, mode: LaunchMode.externalApplication);
 });
 
-Future<void> openNfcHelp(BuildContext context) => Navigator.of(
-  context,
-).push<void>(MaterialPageRoute<void>(builder: (_) => const NfcHelpScreen()));
+Future<void> openNfcHelp(BuildContext context) => Navigator.of(context)
+    .push<void>(MaterialPageRoute<void>(builder: (_) => const NfcHelpScreen()));
 
 class NfcHelpButton extends ConsumerWidget {
   const NfcHelpButton({super.key});
@@ -187,28 +186,23 @@ class _NfcHelpScreenState extends ConsumerState<NfcHelpScreen>
                   const _HelpSection(
                     title: '1. Choose and place a tag',
                     initiallyExpanded: true,
-                    text:
-                        'Use a writable NDEF-compatible NFC tag with room for a short album link. NTAG215 stickers (504 bytes of user memory) have been tested with Groovefolio on a Galaxy S22 Ultra. That does not verify every seller’s tags.\n\nChoose a sticker size that fits your sleeve and is easy to find by touch. Try it on paper first. Attach it to the sleeve or outer protector, never directly to the vinyl record. Avoid metal surfaces and keep other tags away while scanning.\n\nCompatible tags you already own are welcome. No purchase is required.',
+                    text: 'Use a writable NDEF-compatible NFC tag with room for a short album link. NTAG215 stickers (504 bytes of user memory) have been tested with Groovefolio on a Galaxy S22 Ultra. That does not verify every seller’s tags.\n\nChoose a sticker size that fits your sleeve and is easy to find by touch. Try it on paper first. Attach it to the sleeve or outer protector, never directly to the vinyl record. Avoid metal surfaces and keep other tags away while scanning.\n\nCompatible tags you already own are welcome. No purchase is required.',
                   ),
                   const _HelpSection(
                     title: '2. Link or replace a tag',
-                    text:
-                        'Save your record, then follow the Write NFC tag prompt. For a record already in your collection, open Album Details and use its NFC tag action. Hold the phone steady until the app confirms success.\n\nUse Rewrite or replace for the same record’s current tag or a fresh tag. A tag linked to another record is rejected: it must not silently transfer or log a play during writing. Use a fresh unlinked tag for the other record.\n\nIf writing fails, move the tag away, keep the error open, then choose Try again. Skip for now leaves your record saved.',
+                    text: 'Save your record, then follow the Write NFC tag prompt. For a record already in your collection, open Album Details and use its NFC tag action. Hold the phone steady until the app confirms success.\n\nUse Rewrite or replace for the same record’s current tag or a fresh tag. A tag linked to another record is rejected: it must not silently transfer or log a play during writing. Use a fresh unlinked tag for the other record.\n\nIf writing fails, move the tag away, keep the error open, then choose Try again. Skip for now leaves your record saved.',
                   ),
                   const _HelpSection(
                     title: '3. Tap to log a listen',
-                    text:
-                        'Tap the linked tag with your unlocked phone to log one full-album play. When Groovefolio is closed or in the background, it stays out of the foreground and shows a system notification. Tap that notification to open the record without logging another play. When Groovefolio is already open, you get an in-app confirmation with Undo for ten seconds and no system notification. Tag writing and its error dialogs do not log plays.\n\nKeep the tag still, then move it away. Repeat callbacks within five seconds are ignored for that record. Different records can each log a play.\n\nTo log manually, open Log a play, select a record, choose the side and time, then press Save play. Manual Save shows only an in-app confirmation. NFC taps always log a full-album play.',
+                    text: 'Tap the linked tag with your unlocked phone to log one full-album play. When Groovefolio is closed or in the background, it stays out of the foreground and shows a system notification. Tap that notification to open the record without logging another play. When Groovefolio is already open, you get an in-app confirmation with Undo for ten seconds and no system notification. Tag writing and its error dialogs do not log plays.\n\nKeep the tag still, then move it away. Repeat callbacks within five seconds are ignored for that record. Different records can each log a play.\n\nTo log manually, open Log a play, select a record, choose the side and time, then press Save play. Manual Save shows only an in-app confirmation. NFC taps always log a full-album play.',
                   ),
                   const _HelpSection(
                     title: 'If a tap does not work',
-                    text:
-                        'Check that NFC is on and your phone is unlocked. Move the back of the phone slowly over the tag to find its antenna; placement varies by phone. Try removing a thick or metallic case. Keep only one tag near the phone.\n\nAn empty tag needs to be linked in Groovefolio first. A locked/read-only tag cannot be rewritten. If the tag points to a deleted record or data from before reinstall/reset, add the record again and relink the tag from Album Details. Reinstalling over the existing app preserves your data; uninstalling or resetting removes it.\n\nIf notifications are off, the play can still be logged. An outside-app tap shows a brief bottom-screen message instead. Errors also use a brief message outside the app and detailed guidance inside it. Check the play count before tapping again. Collection and play logging work offline; shopping links need a connection.',
+                    text: 'Check that NFC is on and your phone is unlocked. Move the back of the phone slowly over the tag to find its antenna; placement varies by phone. Try removing a thick or metallic case. Keep only one tag near the phone.\n\nAn empty tag needs to be linked in Groovefolio first. A locked/read-only tag cannot be rewritten. If the tag points to a deleted record or data from before reinstall/reset, add the record again and relink the tag from Album Details. Reinstalling over the existing app preserves your data; uninstalling or resetting removes it.\n\nIf notifications are off, the play can still be logged. An outside-app tap shows a brief bottom-screen message instead. Errors also use a brief message outside the app and detailed guidance inside it. Check the play count before tapping again. Collection and play logging work offline; shopping links need a connection.',
                   ),
                   const _HelpSection(
                     title: 'Common questions',
-                    text:
-                        'Does NFC detect listening? No. Each accepted tap logs one full-album play; Groovefolio does not detect whether the record is playing.\n\nWhere is Undo? When the app is open, the confirmation offers Undo for ten seconds. Outside-app notifications do not offer Undo.\n\nWhy does my phone beep again? Android may detect the tag during the five-second cooldown even though Groovefolio adds no extra play. Remove the tag and wait at least five seconds before tapping again.\n\nWhere do I enable notifications? In Android Settings, open Apps, Groovefolio, then Notifications and allow notifications. Names may vary by phone.\n\nWhat if I change phones or lose my collection? Tags refer to records in this installation. If those records are missing, add them again and relink the tags.',
+                    text: 'Does NFC detect listening? No. Each accepted tap logs one full-album play; Groovefolio does not detect whether the record is playing.\n\nWhere is Undo? When the app is open, the confirmation offers Undo for ten seconds. Outside-app notifications do not offer Undo.\n\nWhy does my phone beep again? Android may detect the tag during the five-second cooldown even though Groovefolio adds no extra play. Remove the tag and wait at least five seconds before tapping again.\n\nWhere do I enable notifications? In Android Settings, open Apps, Groovefolio, then Notifications and allow notifications. Names may vary by phone.\n\nWhat if I change phones or lose my collection? Tags refer to records in this installation. If those records are missing, add them again and relink the tags.',
                   ),
                   Card(
                     child: Padding(
@@ -228,8 +222,7 @@ class _NfcHelpScreenState extends ConsumerState<NfcHelpScreen>
                               height: 200,
                               width: double.infinity,
                               fit: BoxFit.contain,
-                              semanticLabel:
-                                  'Product listing photo of round adhesive NFC tags',
+                              semanticLabel: 'Product listing photo of round adhesive NFC tags',
                             ),
                           ),
                           const SizedBox(height: 12),

@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:vinyl_app/features/albums/album_delete_flow.dart';
 import 'package:vinyl_app/features/albums/drafts/draft_resume_offer.dart';
 import 'package:vinyl_app/features/albums/widgets/genre_filter_sheet.dart';
@@ -603,8 +603,7 @@ class _CollectionBody extends StatelessWidget {
               ctaSpotlight: SpotlightId.addRecordEmpty,
               icon: Icons.album_outlined,
               title: 'Your collection is empty',
-              subtitle:
-                  'Add your first record and Groovefolio will start building your listening history.',
+              subtitle: 'Add your first record and Groovefolio will start building your listening history.',
               ctaLabel: 'Add your first record',
               onCtaTap: () => context.push(
                 GoRouterState.of(context).uri.queryParameters['onboarding'] ==

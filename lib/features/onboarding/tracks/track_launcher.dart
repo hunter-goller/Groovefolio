@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:vinyl_app/features/onboarding/tracks/spotlight/track_scripts.dart';
 import 'package:vinyl_app/features/onboarding/tracks/tutorial_session.dart';
 import 'package:vinyl_app/features/onboarding/tracks/tutorial_track.dart';
@@ -27,8 +27,7 @@ String trackHint(TutorialTrack track) => switch (track) {
   TutorialTrack.logSpin =>
     'Pick a record you’ve played, choose a side, then Save play.',
   TutorialTrack.stats => 'Look around your stats, then tap Discover.',
-  TutorialTrack.nfc =>
-    'Open the record menu (⋮), tap Link NFC tag and hold the tag to your phone.',
+  TutorialTrack.nfc => 'Open the record menu (⋮), tap Link NFC tag and hold the tag to your phone.',
   TutorialTrack.swipe =>
     'Slide any record to the left to reveal Edit and Delete.',
   TutorialTrack.backup =>
