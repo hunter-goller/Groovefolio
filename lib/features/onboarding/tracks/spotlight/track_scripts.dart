@@ -221,8 +221,8 @@ List<TrackStep> trackScript(
       targets: [SpotlightId.backupTile],
       title: 'Tap Back up collection',
       body:
-          'Next, Android asks where to save. Pick Google Drive, or anywhere '
-          'that isn’t only this phone.',
+          'Then pick Share to send it to Google Drive or your email, so '
+          'it’s safe even if you lose this phone.',
       advance: StepAdvance.completion,
     ),
   ],

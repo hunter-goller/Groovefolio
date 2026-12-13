@@ -22,6 +22,16 @@ class _FakeGateway implements BackupFileGateway {
   Uint8List? savedBytes;
   Uint8List? toOpen;
   int opens = 0;
+  String? sharedName;
+  Uint8List? sharedBytes;
+  bool shareCompletes = true;
+
+  @override
+  Future<bool> share(String fileName, Uint8List bytes) async {
+    sharedName = fileName;
+    sharedBytes = bytes;
+    return shareCompletes;
+  }
 
   @override
   Future<bool> save(String fileName, Uint8List bytes) async {
@@ -109,26 +119,76 @@ void main() {
     );
   }
 
-  testWidgets('Back up saves a dated backup file', (tester) async {
-    await tester.runAsync(seedOneRecord);
-    await pump(tester);
-
+  Future<void> backUpTo(WidgetTester tester, String option) async {
+    await tester.tap(find.byKey(const Key('backup-collection')));
+    await tester.pumpAndSettle();
+    expect(find.text('Where should the backup go?'), findsOneWidget);
     await tester.runAsync(() async {
-      await tester.tap(find.byKey(const Key('backup-collection')));
+      await tester.tap(find.byKey(Key(option)));
       await Future<void>.delayed(const Duration(milliseconds: 200));
     });
     await tester.pumpAndSettle();
+  }
+
+  Future<void> earnedBadge(WidgetTester tester) => tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 50)),
+  );
+
+  testWidgets('Save to this phone saves a dated backup file', (tester) async {
+    await tester.runAsync(seedOneRecord);
+    await pump(tester);
+    await backUpTo(tester, 'backup-save-here');
 
     expect(gateway.savedName, 'groovefolio-backup-2026-11-22.zip');
+    expect(gateway.sharedName, isNull);
     final contents = service.readBackup(gateway.savedBytes!);
     expect(contents.summary.albums, 1);
     expect(contents.summary.plays, 1);
-    expect(find.text('Backup saved. Keep it somewhere safe.'), findsOneWidget);
+    expect(find.textContaining('Backup saved on this phone.'), findsOneWidget);
     // A real backup earns the tutorial's Safe Keeper badge quietly.
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 50)),
-    );
+    await earnedBadge(tester);
     expect(tutorial.saved.completed, contains(TutorialTrack.backup));
+  });
+
+  testWidgets('Share sends the same backup to another app', (tester) async {
+    await tester.runAsync(seedOneRecord);
+    await pump(tester);
+    await backUpTo(tester, 'backup-share');
+
+    expect(gateway.sharedName, 'groovefolio-backup-2026-11-22.zip');
+    expect(gateway.savedName, isNull);
+    expect(service.readBackup(gateway.sharedBytes!).summary.albums, 1);
+    expect(
+      find.text('Backup ready. Check it arrived where you sent it.'),
+      findsOneWidget,
+    );
+    await earnedBadge(tester);
+    expect(tutorial.saved.completed, contains(TutorialTrack.backup));
+  });
+
+  testWidgets('closing the share sheet earns nothing and says nothing', (
+    tester,
+  ) async {
+    gateway.shareCompletes = false;
+    await tester.runAsync(seedOneRecord);
+    await pump(tester);
+    await backUpTo(tester, 'backup-share');
+
+    expect(find.textContaining('Backup ready'), findsNothing);
+    await earnedBadge(tester);
+    expect(tutorial.saved.completed, isNot(contains(TutorialTrack.backup)));
+  });
+
+  testWidgets('dismissing the choice makes no backup', (tester) async {
+    await tester.runAsync(seedOneRecord);
+    await pump(tester);
+    await tester.tap(find.byKey(const Key('backup-collection')));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(gateway.savedName, isNull);
+    expect(gateway.sharedName, isNull);
+    expect(find.byKey(const Key('backup-collection')), findsOneWidget);
   });
 
   testWidgets('Restore explains it needs an empty collection', (tester) async {
