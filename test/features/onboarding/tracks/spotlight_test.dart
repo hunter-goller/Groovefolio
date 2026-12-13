@@ -267,6 +267,10 @@ void main() {
       rectOf(SpotlightId.navDiscover),
       tester.getRect(find.byIcon(Icons.explore_outlined)),
     );
+    // The hand pointing at the tab isn't hidden behind the bubble.
+    final hand = tester.getRect(find.byIcon(Icons.touch_app_rounded));
+    final bubble = tester.getRect(find.byKey(const Key('spotlight-bubble')));
+    expect(bubble.bottom, lessThanOrEqualTo(hand.top));
     // The tab's label is inside the spotlight too.
     await tester.tap(find.text('Discover'));
     await settle(tester);
