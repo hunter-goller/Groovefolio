@@ -106,11 +106,15 @@ class DiscogsAuthService {
 
   /// Browser return/deep links never carry credentials into the app. Query the
   /// stored, installation-owned server transaction, including after a restart.
+  ///
+  /// The whole check, status plus account, shares one
+  /// [DiscogsApiClient.connectionTimeout] deadline.
   Future<String> authorizationStatus() => _serial(() async {
     final flow = await _flow();
     if (flow == null) {
       return 'none';
     }
+    final clock = Stopwatch()..start();
     Map<String, dynamic> progress;
     try {
       progress = await _api.call(
@@ -129,7 +133,13 @@ class DiscogsAuthService {
       return 'pending';
     }
     if (status == 'connected') {
-      if (await currentAccount() == null) {
+      final left = DiscogsApiClient.connectionTimeout - clock.elapsed;
+      if (left <= Duration.zero) {
+        throw const DiscogsNetworkFailure(
+          'The server took too long to respond. Try again.',
+        );
+      }
+      if (await _api.account(timeout: left) == null) {
         throw const DiscogsAuthenticationFailure(
           'Connect Discogs again in Settings.',
         );
@@ -173,6 +183,11 @@ class DiscogsAuthService {
       await _cancel(flow);
     }
   });
+
+  /// Deletes the Discogs connection on the server, then the installation
+  /// itself, so nothing about this phone is left there. If only the second
+  /// step fails, Disconnect still succeeds: the Discogs details are already
+  /// gone and the installation expires on its own.
   Future<void> disconnect() => _serial(() async {
     if (await _api.session.hasSession()) {
       await _api.call(
@@ -180,6 +195,11 @@ class DiscogsAuthService {
         '/v1/discogs/account',
         timeout: DiscogsApiClient.connectionTimeout,
       );
+      try {
+        await _api.session.revoke();
+      } on DiscogsFailure {
+        // Kept for next time; the server deletes it when it expires.
+      }
     }
     await _backendStore.delete('flow');
     await _backendStore.clearLegacyDiscogs();

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -16,7 +17,6 @@ import 'package:vinyl_app/services/discogs/discogs_providers.dart';
 import 'package:vinyl_app/services/nfc/nfc_platform_adapter.dart';
 import 'package:vinyl_app/services/nfc/nfc_service.dart';
 import 'package:vinyl_app/services/record_write_service.dart';
-import 'package:vinyl_app/services/walkthrough_controller.dart';
 import 'package:vinyl_app/theme/app_theme.dart';
 
 void main() {
@@ -69,29 +69,76 @@ void main() {
     expect(find.text('Search Discogs'), findsNothing);
   });
 
+  testWidgets('a cover that fails to save still applies the release', (
+    tester,
+  ) async {
+    final catalog = _FakeDiscogsCatalogService(
+      results: const [
+        DiscogsReleaseSearchResult(
+          releaseId: 7,
+          title: 'Blue Train',
+          artist: 'John Coltrane',
+        ),
+      ],
+      details: const DiscogsReleaseDetails(
+        releaseId: 7,
+        title: 'Blue Train',
+        artist: 'John Coltrane',
+        year: 1957,
+        artworkUrl: 'https://i.discogs.com/cover.jpg',
+      ),
+      artworkFailure: const FileSystemException('No space left on device'),
+    );
+    await tester.pumpWidget(_testApp(connected: true, catalogService: catalog));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Search Discogs to autofill'));
+    await tester.tap(find.text('Search Discogs to autofill'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('discogs-search-artist')),
+      'coltrane',
+    );
+    await tester.tap(find.byKey(const Key('discogs-search-submit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('discogs-result-7')));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(
+      find.text('Metadata applied, but artwork could not be saved.'),
+      findsOneWidget,
+    );
+    String field(String key) => tester
+        .widget<TextFormField>(
+          find.descendant(
+            of: find.byKey(Key(key)),
+            matching: find.byType(TextFormField),
+          ),
+        )
+        .controller!
+        .text;
+    expect(field('add-record-title'), 'Blue Train');
+    expect(field('add-record-year'), '1957');
+  });
+
   testWidgets(
     'saved record survives follow-up failure without duplicate retry',
     (tester) async {
       final albums = _FakeAlbumRepository();
+      final nfc = _NfcFixture();
       await tester.pumpWidget(
-        _testApp(albumRepository: albums, walkthrough: _FailingFollowUp()),
+        _testApp(
+          albumRepository: albums,
+          nfcAvailability: NfcAvailabilityState.available,
+          nfcService: _FailingNfcService(nfc.platform, nfc.repository),
+        ),
       );
       await tester.pumpAndSettle();
-      for (final entry in {
-        'add-record-title': 'Blue Train',
-        'add-record-artist': 'John Coltrane',
-      }.entries) {
-        await tester.enterText(
-          find.descendant(
-            of: find.byKey(Key(entry.key)),
-            matching: find.byType(TextFormField),
-          ),
-          entry.value,
-        );
-      }
-      tester.testTextInput.hide();
-      await tester.ensureVisible(find.text('Add to collection'));
-      await tester.tap(find.text('Add to collection'));
+      await _enterRequiredRecord(tester);
+      await tester.ensureVisible(find.byKey(const Key('add-record-write-nfc')));
+      await tester.tap(find.byKey(const Key('add-record-write-nfc')));
+      await tester.pump();
+      await _submitRecord(tester);
       await tester.pumpAndSettle();
       expect(albums.created, hasLength(1));
       expect(
@@ -687,7 +734,6 @@ Widget _testApp({
   NfcAvailabilityState nfcAvailability = NfcAvailabilityState.unsupported,
   NfcService? nfcService,
   String? scannedBarcode,
-  WalkthroughController? walkthrough,
 }) {
   final router = GoRouter(
     initialLocation: AppRoutes.addAlbum,
@@ -722,8 +768,6 @@ Widget _testApp({
 
   return ProviderScope(
     overrides: [
-      if (walkthrough != null)
-        walkthroughProvider.overrideWith(() => walkthrough),
       artistRepositoryProvider.overrideWithValue(
         artistRepository ?? _FakeArtistRepository(),
       ),
@@ -858,6 +902,12 @@ class _FakeGenreRepository implements IGenreRepository {
   }
 
   @override
+  Future<Map<String, List<Genre>>> findAllByAlbum() async => {
+    for (final albumId in albumAssignments.keys)
+      albumId: await findByAlbum(albumId),
+  };
+
+  @override
   Future<Genre?> findById(String id) async {
     for (final genre in genres) {
       if (genre.id == id) {
@@ -933,8 +983,11 @@ class _FakeDiscogsCatalogService implements DiscogsCatalogService {
     this.barcodeResults = const [],
     this.details,
     this.failure,
+    this.artworkFailure,
   });
 
+  /// Thrown only by [downloadArtwork], e.g. a non-Discogs file error.
+  Object? artworkFailure;
   List<DiscogsReleaseSearchResult> results;
   List<DiscogsReleaseSearchResult> barcodeResults;
   DiscogsReleaseDetails? details;
@@ -995,6 +1048,7 @@ class _FakeDiscogsCatalogService implements DiscogsCatalogService {
 
   @override
   Future<Uint8List> downloadArtwork(String url) async {
+    if (artworkFailure case final error?) throw error;
     final current = failure;
     if (current != null) {
       throw current;
@@ -1157,10 +1211,11 @@ class _FakeNfcTagRepository implements INfcTagRepository {
   }
 }
 
-class _FailingFollowUp extends WalkthroughController {
+/// Fails after the record is saved, to exercise the follow-up error path.
+class _FailingNfcService extends NfcService {
+  _FailingNfcService(super.platform, super.repository);
+
   @override
-  WalkthroughState build() => const WalkthroughState(active: true, step: 1);
-  @override
-  Future<void> recordSaved(String id) async =>
-      throw StateError('private follow-up failure');
+  Future<T> withForegroundInteraction<T>(Future<T> Function() action) =>
+      Future.error(StateError('private follow-up failure'));
 }

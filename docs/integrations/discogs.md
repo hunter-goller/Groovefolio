@@ -13,14 +13,20 @@ attempts to open `groovefolio://discogs-auth`, with an **Open Groovefolio** link
 requires a tap. The URI contains no tokens or identity. The app verifies its saved transaction
 with the server before showing success. Browsers may block automatic app launches; manual
 return to the waiting Settings screen also triggers one connection check on resume.
+If the resume check and the sign-in link overlap, they share one check; if that check still
+answers "pending" (the user came back before the backend saved the connection), exactly one
+more check runs, so the card doesn't stay on "waiting".
 **Check connection** remains available as a retry/fallback. Deploy the backend app-return
 change to enable the browser handoff; app resume checking also works with the older page.
 
 Pending transaction ID and owner ID are saved securely before opening the browser. After a
 process restart, Settings reads the account from the backend; Check connection also restores
 pending flow state. Canceled, expired or failed flows offer another attempt. Cancel calls the
-server, and Disconnect removes that installation's server-side Discogs connection. A network
-failure preserves local state for retry. Disconnect does not delete local albums or revoke the
+server. Disconnect removes that installation's server-side Discogs connection, then deletes the
+installation itself (`DELETE /v1/installation`) and forgets it on the phone; the next Connect
+registers a new one. If only the installation delete fails, Disconnect still succeeds and the
+installation expires on its own. A network failure on the first step preserves local state for
+retry. Disconnect does not delete local albums or revoke the
 grant in Discogs' own application settings.
 
 Users upgrading from the former direct Discogs integration must connect again. Legacy OAuth
@@ -38,8 +44,24 @@ successor, then the original only if the successor is definitely rejected. Both 
 network, server or storage errors. A confirmed invalid token clears the saved session/flow and
 asks for reconnection; mutations are not replayed and registration is not silently retried.
 
-If the app does not use the backend for 30 days, the installation can expire and require a fresh
-Discogs connection. The app has no background renewal worker. Lost successful registration
+### Staying connected
+
+The backend ends an installation that goes unused for too long (X-02). Opening the app, or
+bringing it back to the foreground, checks in with `GET /v1/installation` at most once every
+20 hours, and only when a connection already exists (`DiscogsKeepAlive`, mounted by
+`DiscogsKeepAliveScope` in `MyApp`). The check-in uses the normal authenticated path, so it also
+rotates the token when it is close to expiring. It sends no collection data, and offline or
+server failures are ignored until the next open.
+
+- With the sliding expiry in backend PR #17, every authenticated request extends the lifetime,
+  so a connection stays alive as long as the app is opened at least once per lifetime.
+- On a backend without sliding expiry, the check-in only helps when it lands in the final three
+  days before expiry, when the app rotates the token.
+
+If a check-in finds the server has already ended the installation, the saved session is cleared
+as before, and Settings explains that the connection ended while unused. Records are never
+affected. There is still no background worker: a phone where the app is never opened can still
+lose its connection. Lost successful registration
 responses may leave an unused installation until backend cleanup; a later explicit retry can
 register again. No token, OAuth URL, raw response body or credentials are printed in app logs.
 
@@ -51,11 +73,16 @@ backend. Normalized DTOs preserve release and instance IDs, genres/styles, track
 sides, durations and pagination. Duplicate review and local writes remain in the importer.
 Artwork uses approved Discogs HTTPS CDN hosts without any bearer header. Redirects are disabled.
 
-HTTP 429 stops the operation and exposes Retry-After as a typed failure; no tight retry loop is
-used. The user can retry after waiting. An interrupted import preserves earlier successful
-records; reload the preview to exclude those exact release IDs before retrying. The current
-backend caps (30 catalog calls/minute per installation, shared server budgets and edge limits)
-can interrupt large imports. Server outages and expired authorization do not erase local data.
+HTTP 429 surfaces Retry-After as a typed failure. Search and lookups stop and the user can retry.
+**Collection import** instead waits as asked (at most 60 seconds; 20 seconds if Discogs gives no
+time), shows "Discogs asked us to slow down. Continuing in N seconds…", and retries the same
+record up to 3 times before stopping. The retry is safe: the limit hits while fetching the
+release, before anything is written. The user can **Cancel import** at any time, including during
+a wait; Back asks first. Each record is written on its own, so a stopped or interrupted import
+keeps earlier records; reload the preview to exclude those exact release IDs before importing the
+rest. The current backend caps (30 catalog calls/minute per installation, shared server budgets
+and edge limits) still slow large imports. Server outages and expired authorization do not erase
+local data.
 
 ## Development and device validation
 
