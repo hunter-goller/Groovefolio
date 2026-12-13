@@ -110,17 +110,21 @@ List<TrackStep> trackScript(
       title: 'Add your first record',
       body: 'Tap Add record.',
     ),
+    // Typing steps wait for the person to finish: they move on when the
+    // field is left with something in it (keyboard Next), or with Next here.
     TrackStep(
       targets: [SpotlightId.addTitle],
       title: 'Type the album title',
-      body: 'For example, Kind of Blue.',
+      body: 'For example, Kind of Blue. Then tap Next.',
       gesture: SpotlightGesture.field,
+      advance: StepAdvance.event,
     ),
     TrackStep(
       targets: [SpotlightId.addArtist],
       title: 'Add the artist',
-      body: 'Who made it? A cover photo is optional.',
+      body: 'Who made it? A cover photo is optional. Then tap Next.',
       gesture: SpotlightGesture.field,
+      advance: StepAdvance.event,
     ),
     TrackStep(
       targets: [SpotlightId.addSave],
