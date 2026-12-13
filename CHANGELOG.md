@@ -11,6 +11,10 @@ All notable Groovefolio changes are recorded here. Historical ticket IDs retain 
 - Disconnect in Settings now also deletes this phone's installation record from the Groovefolio server, so nothing about the phone is left there. The next Connect starts fresh.
 ### Drafts
 - Add record and Edit record keep what you've typed if Android closes the app in the background (for example while you pick a photo), it crashes, or you swipe it away. Next time, Collection offers “Pick up where you left off?”, and the form fills itself back in with a Discard option. Saving, or leaving the form normally, clears the draft.
+### Forms
+- Edit record's Save at the top works as soon as the record shows; it used to stay greyed out until something else redrew the screen.
+- Edit record waits for a record's genres before showing the form, so they're never missing.
+- Error messages under narrow fields wrap instead of being cut off, and the year message is shorter: “Use a year 1900–2027”.
 
 ### Robustness
 - One damaged or unknown “side played” value no longer stops Collection, Stats and Discover from loading; it is read as a full-album play.

@@ -285,6 +285,13 @@ class _EditAlbumScreenState extends ConsumerState<EditAlbumScreen>
     final nfcAsync = ref.watch(albumNfcTagProvider(widget.albumId));
     final mutationState = ref.watch(albumMutationsProvider);
     final isSaving = mutationState.isLoading || _isSubmitting;
+    // Fill the form before building the app bar, so its Save is enabled on
+    // the same frame the record appears. Wait for the genres too, or the
+    // editor would start without them and never pick them up.
+    final loaded = detailAsync.value;
+    if (loaded != null && (genresAsync.hasValue || genresAsync.hasError)) {
+      _initialize(loaded, genresAsync.value ?? const <Genre>[]);
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -324,8 +331,9 @@ class _EditAlbumScreenState extends ConsumerState<EditAlbumScreen>
               );
             }
 
-            final assignedGenres = genresAsync.value ?? const <Genre>[];
-            _initialize(detail, assignedGenres);
+            if (!_initialized) {
+              return const Center(child: CircularProgressIndicator());
+            }
             final suggestions =
                 allGenresAsync.value
                     ?.map((genre) => genre.name)
@@ -490,7 +498,7 @@ class _EditAlbumScreenState extends ConsumerState<EditAlbumScreen>
     if (year == null) return 'Enter a valid year';
     final maxYear = DateTime.now().year + 1;
     if (year < 1900 || year > maxYear) {
-      return 'Enter a year from 1900 to $maxYear';
+      return 'Use a year 1900–$maxYear';
     }
     return null;
   }

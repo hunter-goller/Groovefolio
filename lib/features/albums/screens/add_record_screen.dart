@@ -721,7 +721,7 @@ class _AddRecordScreenState extends ConsumerState<AddRecordScreen>
     }
     final maxYear = DateTime.now().year + 1;
     if (year < 1900 || year > maxYear) {
-      return 'Enter a year from 1900 to $maxYear';
+      return 'Use a year 1900–$maxYear';
     }
     return null;
   }
