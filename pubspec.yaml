@@ -18,6 +18,8 @@ dependencies:
   drift: 2.34.0
 
   path: ^1.9.1
+  archive: ^4.0.9
+  file_picker: 13.3.2
   path_provider: ^2.1.6
   image_picker: ^1.1.2
   uuid: ^4.6.0
@@ -28,6 +30,7 @@ dependencies:
   mobile_scanner: ^7.4.0
   flutter_nfc_kit: 3.6.2
   ndef: 0.4.0
+  share_plus: ^13.3.1
 
 dev_dependencies:
   flutter_test:
