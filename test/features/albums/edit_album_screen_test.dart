@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -173,6 +174,44 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Detail test'), findsOneWidget);
+  });
+
+  testWidgets('the top Save works as soon as the record shows', (tester) async {
+    await tester.pumpWidget(_testApp());
+    await tester.pumpAndSettle();
+    expect(_fieldText(tester, 'edit-record-title'), isNotEmpty);
+    final topSave = tester.widget<TextButton>(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.widgetWithText(TextButton, 'Save'),
+      ),
+    );
+    expect(topSave.onPressed, isNotNull);
+  });
+
+  testWidgets('a year error is shown in full in the narrow Year field', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(_testApp());
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const Key('edit-record-year')),
+        matching: find.byType(EditableText),
+      ),
+      '2055',
+    );
+    await tester.tap(find.byKey(const Key('edit-record-save')));
+    await tester.pumpAndSettle();
+
+    final message = find.textContaining('Use a year 1900–');
+    expect(message, findsOneWidget);
+    final paragraph = tester.renderObject<RenderParagraph>(message);
+    expect(paragraph.didExceedMaxLines, isFalse);
+    expect(tester.takeException(), isNull);
   });
 }
 

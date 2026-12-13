@@ -4,6 +4,11 @@ All notable Groovefolio changes are recorded here. Historical ticket IDs retain 
 
 ## Unreleased
 
+### Forms
+- Edit record's Save at the top works as soon as the record shows; it used to stay greyed out until something else redrew the screen.
+- Edit record waits for a record's genres before showing the form, so they're never missing.
+- Error messages under narrow fields wrap instead of being cut off, and the year message is shorter: “Use a year 1900–2027”.
+
 ### Backups
 - Back up collection now asks where the backup should go: **Share** (Google Drive, email, Quick Share or any other app) or **Save to this phone**. Android's save screen often only offers Downloads, so a backup couldn't reach Drive.
 

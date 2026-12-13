@@ -46,6 +46,9 @@ class LabeledTextField extends StatelessWidget {
           textInputAction: textInputAction,
           decoration: InputDecoration(
             hintText: hint,
+            // Narrow fields (Year, Label) sit side by side: let a message
+            // wrap rather than cut it off.
+            errorMaxLines: 3,
             contentPadding: EdgeInsets.symmetric(
               horizontal: tokens.space12,
               vertical: tokens.space12 + tokens.space4 / 2,
