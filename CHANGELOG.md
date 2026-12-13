@@ -4,6 +4,10 @@ All notable Groovefolio changes are recorded here. Historical ticket IDs retain 
 
 ## Unreleased
 
+### Discover
+- New **“Because you played…”** shelf: records you usually play on the same days as something you've played in the last two weeks, e.g. “Played with Kind of Blue on 14 days”.
+- New **“Deep cuts from artists you love”** shelf: unplayed or once-played records by artists you play a lot.
+- Shelves now rotate daily: each keeps its strongest picks and swaps the rest, so Discover feels fresh from day to day.
 ### Stats
 - New **Insights** card on Stats with plain-English facts from your play history: your listening streak and best streak, listening compared with this time last year, your busiest day of the week, side A vs side B, and how many records have never been played. Each line only appears when it says something real.
 
