@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:vinyl_app/features/onboarding/tracks/track_launcher.dart';
 import 'package:vinyl_app/features/onboarding/tracks/tutorial_progress.dart';
 import 'package:vinyl_app/features/onboarding/tracks/tutorial_track.dart';
+import 'package:vinyl_app/features/onboarding/tracks/widgets/badge_details_sheet.dart';
 import 'package:vinyl_app/features/onboarding/tracks/widgets/tutorial_visuals.dart';
 import 'package:vinyl_app/routing/app_routes.dart';
 import 'package:vinyl_app/theme/theme_helpers.dart';
@@ -136,23 +137,28 @@ class _Tracklist extends ConsumerWidget {
           runSpacing: 14,
           children: [
             for (final track in view.tracks)
-              SizedBox(
-                width: 76,
-                child: Column(
-                  children: [
-                    BadgeMedal(
-                      track: track,
-                      earned: view.badges.contains(track),
-                    ),
-                    const SizedBox(height: 4),
-                    ExcludeSemantics(
-                      child: Text(
-                        track.badge,
-                        textAlign: TextAlign.center,
-                        style: text.labelSmall,
+              InkWell(
+                key: Key('badge-${track.name}'),
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => showBadgeDetails(context, ref, track),
+                child: SizedBox(
+                  width: 76,
+                  child: Column(
+                    children: [
+                      BadgeMedal(
+                        track: track,
+                        earned: view.badges.contains(track),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 4),
+                      ExcludeSemantics(
+                        child: Text(
+                          track.badge,
+                          textAlign: TextAlign.center,
+                          style: text.labelSmall,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
           ],

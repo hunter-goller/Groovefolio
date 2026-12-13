@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:vinyl_app/features/onboarding/tracks/tutorial_progress.dart';
 import 'package:vinyl_app/features/onboarding/tracks/tutorial_progress_store.dart';
 import 'package:vinyl_app/features/onboarding/tracks/tutorial_track.dart';
+import 'package:vinyl_app/features/onboarding/tracks/widgets/badge_details_sheet.dart';
 import 'package:vinyl_app/features/onboarding/tracks/widgets/badge_shelf_card.dart';
 import 'package:vinyl_app/features/onboarding/tracks/widgets/tutorial_visuals.dart';
 import 'package:vinyl_app/features/settings/screens/nfc_help_screen.dart';
@@ -26,6 +27,10 @@ void main() {
         GoRoute(
           path: AppRoutes.tutorial,
           builder: (_, _) => const Scaffold(body: Text('Getting started')),
+        ),
+        GoRoute(
+          path: AppRoutes.stats,
+          builder: (_, _) => const Scaffold(body: Text('Stats screen')),
         ),
       ],
     );
@@ -74,5 +79,52 @@ void main() {
     await tester.tap(find.byKey(const Key('stats-badges')));
     await tester.pumpAndSettle();
     expect(find.text('Getting started'), findsOneWidget);
+  });
+
+  testWidgets('tapping a badge explains it, earned or not', (tester) async {
+    await pump(tester, {TutorialTrack.addRecord});
+
+    await tester.tap(find.byKey(const Key('stats-badge-addRecord')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('badge-details-addRecord')), findsOneWidget);
+    expect(find.text('Crate Starter'), findsWidgets);
+    expect(find.text('Earned'), findsOneWidget);
+    expect(find.text(badgeHowTo(TutorialTrack.addRecord)), findsOneWidget);
+    expect(find.text('Play again'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Earned'))).pop();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('stats-badge-stats')));
+    await tester.pumpAndSettle();
+    expect(find.text('Number Cruncher'), findsWidgets);
+    expect(find.text('Not earned yet'), findsOneWidget);
+    expect(find.text('TRACK 3 · CHECK YOUR STATS'), findsOneWidget);
+  });
+
+  testWidgets('a bonus badge says it is optional', (tester) async {
+    await pump(tester, const {});
+    await tester.tap(find.byKey(const Key('stats-badge-discogsImport')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Bonus badge: not needed for the gold record.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a locked track says what to do first', (tester) async {
+    await pump(tester, const {});
+    await tester.tap(find.byKey(const Key('stats-badge-logSpin')));
+    await tester.pumpAndSettle();
+    expect(find.text('Add a record first to play this track.'), findsOneWidget);
+    expect(find.byKey(const Key('badge-details-play')), findsNothing);
+  });
+
+  testWidgets('Play from a badge starts its track', (tester) async {
+    await pump(tester, const {});
+    await tester.tap(find.byKey(const Key('stats-badge-stats')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('badge-details-play')));
+    await tester.pumpAndSettle();
+    expect(find.text('Stats screen'), findsOneWidget);
   });
 }

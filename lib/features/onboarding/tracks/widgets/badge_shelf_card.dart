@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vinyl_app/features/onboarding/tracks/tutorial_progress.dart';
+import 'package:vinyl_app/features/onboarding/tracks/widgets/badge_details_sheet.dart';
 import 'package:vinyl_app/features/onboarding/tracks/widgets/tutorial_visuals.dart';
 import 'package:vinyl_app/routing/app_routes.dart';
 import 'package:vinyl_app/theme/theme_helpers.dart';
@@ -58,10 +59,15 @@ class BadgeShelfCard extends ConsumerWidget {
                 runSpacing: 10,
                 children: [
                   for (final track in view.tracks)
-                    BadgeMedal(
-                      track: track,
-                      size: 40,
-                      earned: view.badges.contains(track),
+                    InkResponse(
+                      key: Key('stats-badge-${track.name}'),
+                      radius: 26,
+                      onTap: () => showBadgeDetails(context, ref, track),
+                      child: BadgeMedal(
+                        track: track,
+                        size: 40,
+                        earned: view.badges.contains(track),
+                      ),
                     ),
                 ],
               ),
@@ -71,7 +77,7 @@ class BadgeShelfCard extends ConsumerWidget {
                     ? 'Gold record earned. Replay any track from Getting started.'
                     : earned == 0
                     ? 'Learn Groovefolio in a few short tracks and earn badges.'
-                    : 'Play the rest in Getting started.',
+                    : 'Tap a badge to see how to earn it.',
                 style: text.bodySmall?.copyWith(color: tokens.textMuted),
               ),
             ],

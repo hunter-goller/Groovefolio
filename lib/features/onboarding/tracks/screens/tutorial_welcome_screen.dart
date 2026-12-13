@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:vinyl_app/features/onboarding/tracks/track_launcher.dart';
 import 'package:vinyl_app/features/onboarding/tracks/tutorial_progress.dart';
 import 'package:vinyl_app/features/onboarding/tracks/tutorial_track.dart';
+import 'package:vinyl_app/features/onboarding/tracks/widgets/badge_details_sheet.dart';
 import 'package:vinyl_app/features/onboarding/tracks/widgets/tutorial_visuals.dart';
 import 'package:vinyl_app/routing/app_routes.dart';
 import 'package:vinyl_app/theme/theme_helpers.dart';
@@ -78,7 +79,8 @@ class TutorialWelcomeScreen extends ConsumerWidget {
                       runSpacing: 8,
                       children: [
                         for (final track in tracks)
-                          Chip(
+                          ActionChip(
+                            key: Key('welcome-badge-${track.name}'),
                             avatar: Icon(
                               track.icon,
                               size: 18,
@@ -86,6 +88,12 @@ class TutorialWelcomeScreen extends ConsumerWidget {
                             ),
                             label: Text(track.badge),
                             visualDensity: VisualDensity.compact,
+                            onPressed: () => showBadgeDetails(
+                              context,
+                              ref,
+                              track,
+                              canPlay: false,
+                            ),
                           ),
                       ],
                     ),
