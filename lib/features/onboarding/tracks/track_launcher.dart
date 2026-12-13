@@ -32,7 +32,7 @@ String trackHint(TutorialTrack track) => switch (track) {
   TutorialTrack.swipe =>
     'Slide any record to the left to reveal Edit and Delete.',
   TutorialTrack.backup =>
-    'Tap Back up collection and save it to Google Drive or Downloads.',
+    'Tap Back up collection, then Share it to Google Drive or your email.',
   TutorialTrack.discogsImport =>
     'Connect Discogs, then tap Import Discogs collection.',
 };

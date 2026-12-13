@@ -40,16 +40,25 @@ class _CollectionBackupTilesState extends ConsumerState<CollectionBackupTiles> {
 
   Future<void> _backUp() async {
     if (_busy) return;
+    final destination = await _chooseDestination();
+    if (destination == null || !mounted) return;
     setState(() => _busy = _working = true);
     try {
       final service = ref.read(collectionBackupServiceProvider);
       final bytes = await service.createBackup();
       _setWorking(false);
-      final saved = await ref
-          .read(backupFileGatewayProvider)
-          .save(service.suggestedFileName(), bytes);
-      if (saved) {
-        _show('Backup saved. Keep it somewhere safe.');
+      final gateway = ref.read(backupFileGatewayProvider);
+      final name = service.suggestedFileName();
+      final done = destination == _BackupDestination.share
+          ? await gateway.share(name, bytes)
+          : await gateway.save(name, bytes);
+      if (done) {
+        _show(
+          destination == _BackupDestination.share
+              ? 'Backup ready. Check it arrived where you sent it.'
+              : 'Backup saved on this phone. Copying it somewhere else, '
+                    'too, keeps it safe if the phone is lost.',
+        );
         ref.tutorialEvent(TutorialEvent.backupSaved);
       }
     } catch (error, stackTrace) {
@@ -59,6 +68,50 @@ class _CollectionBackupTilesState extends ConsumerState<CollectionBackupTiles> {
       if (mounted) setState(() => _busy = _working = false);
     }
   }
+
+  Future<_BackupDestination?> _chooseDestination() =>
+      showModalBottomSheet<_BackupDestination>(
+        context: context,
+        showDragHandle: true,
+        builder: (sheetContext) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Text(
+                    'Where should the backup go?',
+                    style: Theme.of(sheetContext).textTheme.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                ListTile(
+                  key: const Key('backup-share'),
+                  leading: const Icon(Icons.share_outlined),
+                  title: const Text('Share'),
+                  subtitle: const Text(
+                    'Google Drive, email, Quick Share or another app. '
+                    'Safest: it’s kept off this phone.',
+                  ),
+                  onTap: () =>
+                      Navigator.pop(sheetContext, _BackupDestination.share),
+                ),
+                ListTile(
+                  key: const Key('backup-save-here'),
+                  leading: const Icon(Icons.phone_android_outlined),
+                  title: const Text('Save to this phone'),
+                  subtitle: const Text('Downloads or another folder.'),
+                  onTap: () =>
+                      Navigator.pop(sheetContext, _BackupDestination.phone),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
 
   Future<void> _restore() async {
     if (_busy) return;
@@ -176,8 +229,8 @@ class _CollectionBackupTilesState extends ConsumerState<CollectionBackupTiles> {
             leading: const Icon(Icons.save_alt_outlined),
             title: const Text('Back up collection'),
             subtitle: const Text(
-              'Save a file with your records, plays and covers. Choose where '
-              'it goes, such as Downloads or Google Drive.',
+              'A file with your records, plays and covers. Share it to Google '
+              'Drive or email, or save it on this phone.',
             ),
             onTap: _backUp,
           ),
@@ -198,3 +251,5 @@ class _CollectionBackupTilesState extends ConsumerState<CollectionBackupTiles> {
     );
   }
 }
+
+enum _BackupDestination { share, phone }

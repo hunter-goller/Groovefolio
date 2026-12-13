@@ -4,6 +4,9 @@ All notable Groovefolio changes are recorded here. Historical ticket IDs retain 
 
 ## Unreleased
 
+### Backups
+- Back up collection now asks where the backup should go: **Share** (Google Drive, email, Quick Share or any other app) or **Save to this phone**. Android's save screen often only offers Downloads, so a backup couldn't reach Drive.
+
 ### Tutorial fixes from phone testing
 - The spotlight now lands on the right place after a screen slides in (it was off to the side on the Discover tab).
 - The tutorial waits behind dialogs, such as swipe practice’s “Nice move!”, instead of drawing its hand and ring over them.
