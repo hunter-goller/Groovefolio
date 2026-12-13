@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:vinyl_app/db/app_database.dart';
 import 'package:vinyl_app/features/albums/album_delete_flow.dart';
+import 'package:vinyl_app/features/albums/widgets/genre_filter_sheet.dart';
 import 'package:vinyl_app/features/onboarding/widgets/guide_target.dart';
 import 'package:vinyl_app/features/plays/screens/log_play_screen.dart';
 import 'package:vinyl_app/providers/album_providers.dart';
@@ -60,7 +60,7 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
   Future<void> _refresh() async {
     ref.invalidate(albumsProvider);
     ref.invalidate(albumGenresProvider);
-    await ref.read(albumsProvider.future);
+    await ref.read(visibleCollectionProvider.future);
   }
 
   void _clearSearch() {
@@ -75,68 +75,27 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
 
   Future<void> _showGenreFilter() async {
     final genres = await ref.read(genresProvider.future);
+    final rows = await ref.read(albumsProvider.future);
+    final genresByAlbum = await ref.read(collectionGenresProvider.future);
     if (!mounted) return;
 
     final currentGenre = ref.read(collectionFiltersProvider).genre;
+    final options = rankGenreFilterOptions(
+      genres: genres,
+      genresByAlbum: genresByAlbum,
+      albumIds: [for (final row in rows) row.album.id],
+      selected: currentGenre,
+    );
     final selected = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (sheetContext) {
-        final tokens = sheetContext.tokens;
-        final availableHeight = MediaQuery.sizeOf(sheetContext).height;
-
-        return ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: availableHeight * 0.72),
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              tokens.space16,
-              0,
-              tokens.space16,
-              tokens.space24,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Filter by genre',
-                  style: sheetContext.theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                SizedBox(height: tokens.space12),
-                Flexible(
-                  child: SingleChildScrollView(
-                    key: const Key('collection-genre-filter-scroll'),
-                    child: Wrap(
-                      spacing: tokens.space8,
-                      runSpacing: tokens.space8,
-                      children: [
-                        ChoiceChip(
-                          label: const Text('All genres'),
-                          selected: currentGenre == null,
-                          onSelected: (_) => Navigator.of(sheetContext).pop(''),
-                        ),
-                        for (final genre in genres)
-                          ChoiceChip(
-                            label: Text(genre.name),
-                            selected:
-                                currentGenre?.toLowerCase() ==
-                                genre.name.toLowerCase(),
-                            onSelected: (_) =>
-                                Navigator.of(sheetContext).pop(genre.name),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+      builder: (sheetContext) => GenreFilterSheet(
+        options: options,
+        totalRecords: rows.length,
+        selected: currentGenre,
+      ),
     );
 
     if (selected == null || !mounted) return;
@@ -172,9 +131,11 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final albumsAsync = ref.watch(albumsProvider);
+    final albumsAsync = ref.watch(visibleCollectionProvider);
     final filters = ref.watch(collectionFiltersProvider);
-    final hasAlbums = albumsAsync.value?.isNotEmpty ?? false;
+    // Whole collection, so Log a play and Add record stay available while a
+    // search or genre filter matches nothing.
+    final hasAlbums = ref.watch(albumsProvider).value?.isNotEmpty ?? false;
 
     return Scaffold(
       appBar: AppBar(
@@ -218,24 +179,8 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
             retryButtonKey: const Key('collection-error-retry'),
           ),
           data: (albums) {
-            final selectedGenre = filters.genre;
-            final visibleAlbums = selectedGenre == null
-                ? albums
-                : albums
-                      .where((album) {
-                        final assignedGenres =
-                            ref.watch(albumGenresProvider(album.id)).value ??
-                            const <Genre>[];
-                        return assignedGenres.any(
-                          (genre) =>
-                              genre.name.toLowerCase() ==
-                              selectedGenre.toLowerCase(),
-                        );
-                      })
-                      .toList(growable: false);
-
             return _CollectionBody(
-              albums: visibleAlbums,
+              albums: albums,
               openSwipeAlbumId: _openSwipeAlbumId,
               filters: filters,
               showSearch: _showSearch,
@@ -381,8 +326,9 @@ class _CollectionAlbumTileState extends ConsumerState<_CollectionAlbumTile> {
   Widget build(BuildContext context) {
     final genres =
         ref
-            .watch(albumGenresProvider(album.id))
-            .value
+            .watch(
+              collectionGenresProvider.select((all) => all.value?[album.id]),
+            )
             ?.map((genre) => genre.name)
             .toList(growable: false) ??
         const <String>[];
