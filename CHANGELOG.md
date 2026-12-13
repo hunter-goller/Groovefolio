@@ -4,6 +4,10 @@ All notable Groovefolio changes are recorded here. Historical ticket IDs retain 
 
 ## Unreleased
 
+### NFC
+- You can now move a tag to another record. Writing a tag that's linked to a different record asks “This tag is linked to … Move it to this record?” instead of refusing; moving rewrites the tag and the old record no longer has one. “Use another tag” keeps the old link.
+- Writing a tag no longer leaves a stray play behind: if that same tag logged a play in the 10 seconds before (it touched the phone while you were getting it ready), the play is removed and the app says so.
+
 ### Fixes
 - The **Rewrite NFC tag** switch on Edit record now works: after saving, it asks you to hold the linked tag to the phone and rewrites it. Before, it did nothing.
 - Choosing a Discogs release still fills in the details if its cover can't be saved (for example, a full disk), instead of failing silently.
