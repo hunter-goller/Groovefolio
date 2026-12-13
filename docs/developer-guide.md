@@ -106,7 +106,7 @@ The backend has a different database: PostgreSQL stores installation identity, r
 
 | Part | Technology | Why it is here |
 |---|---|---|
-| App UI | Flutter and Dart (`pubspec.yaml`: Dart `^3.12.2`) | One mobile UI codebase; Android is the release target, with iOS groundwork. |
+| App UI | Flutter and Dart (`pubspec.yaml`: Dart `^3.14.0`, Flutter `>=3.50.1`) | One mobile UI codebase; Android is the release target, with iOS groundwork. |
 | App state/navigation | Riverpod with generated providers; `go_router` | Dependency injection and reactive screens; centralized named route paths. |
 | App storage | Drift over SQLite; `path_provider`; local artwork files | Typed queries and migrations, with collection and plays available offline. |
 | Device/integration | `flutter_nfc_kit`, `ndef`, native Android Kotlin, `mobile_scanner`, `app_links`, `flutter_secure_storage` | NFC writing/taps, barcode scanning, legacy Discogs return hints, encrypted credential storage. |
@@ -174,7 +174,7 @@ Native NFC code lives under [`android/app/src/main/kotlin/app/groovefolio/`](../
 
 ### App: first local run
 
-Install Git, the current stable Flutter SDK compatible with Dart `^3.12.2`, Android Studio/SDK, and an emulator or Android phone. Run `flutter doctor` to resolve toolchain issues. From a terminal (PowerShell syntax shown):
+Install Git, Flutter `3.50.1` (Dart `3.14.0`, the version CI pins), Android Studio/SDK, and an emulator or Android phone. Run `flutter doctor` to resolve toolchain issues. From a terminal (PowerShell syntax shown):
 
 ```powershell
 git clone https://github.com/hunter-goller/Groovefolio.git

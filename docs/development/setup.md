@@ -8,7 +8,7 @@ cd Groovefolio
 ```
 
 ## Flutter
-Use Flutter `3.44.9` (Dart `3.12.2`), the version CI pins. Newer Flutter releases change Flutter-pinned packages and are not yet supported by this lockfile.
+Use Flutter `3.50.1` (Dart `3.14.0`), the version CI pins; `pubspec.yaml` requires at least that. Newer Flutter releases change Flutter-pinned packages and are not yet supported by this lockfile. Android builds use Gradle `9.5.0`, the Android Gradle Plugin `9.3.1` and Kotlin `2.4.20`, Flutter 3.50.1's defaults.
 
 ```powershell
 flutter doctor
