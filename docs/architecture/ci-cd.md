@@ -53,7 +53,7 @@ The verification script runs formatting, generated-source regeneration, analyzer
 
 ## Flutter version and lockfile
 
-CI pins Flutter `3.50.1` and installs dependencies with `flutter pub get --enforce-lockfile`, so a build fails instead of silently resolving different package versions. Commit `pubspec.lock` whenever `pubspec.yaml` changes. Upgrade Flutter on purpose, in its own PR, and commit the lockfile it produces in the same change.
+CI pins Flutter `3.50.3` and installs dependencies with `flutter pub get --enforce-lockfile`, so a build fails instead of silently resolving different package versions. Commit `pubspec.lock` whenever `pubspec.yaml` changes. Upgrade Flutter on purpose, in its own PR, and commit the lockfile it produces in the same change.
 
 ## Android SDK note
 
