@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -28,13 +29,56 @@ class SpotlightOverlay extends ConsumerStatefulWidget {
 class _SpotlightOverlayState extends ConsumerState<SpotlightOverlay> {
   (TutorialTrack?, int)? _revealed;
 
+  /// How long taps are held back after a step changes, while the next
+  /// screen slides in. Without it, a quick second tap on the button just
+  /// pressed lands on whatever the new screen has under the finger.
+  static const settleTime = Duration(milliseconds: 450);
+  (TutorialTrack?, int)? _lastStep;
+  Timer? _settling;
+
+  @override
+  void dispose() {
+    _settling?.cancel();
+    super.dispose();
+  }
+
+  void _noteStep(TutorialTrack track, int step) {
+    final current = (track, step);
+    if (_lastStep == current) return;
+    final first = _lastStep == null || _lastStep!.$1 != track;
+    _lastStep = current;
+    if (first) return; // A track starting from a menu needs no hold.
+    _settling?.cancel();
+    _settling = Timer(settleTime, () {
+      if (mounted) setState(() => _settling = null);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(tutorialSessionProvider);
     final track = session.active;
     if (track == null || session.celebrating != null) {
+      _lastStep = null;
       return const SizedBox.shrink();
     }
+    _noteStep(track, session.step);
+    final overlay = _buildOverlay(session, track);
+    if (_settling == null) return overlay;
+    return Stack(
+      children: [
+        overlay,
+        const Positioned.fill(
+          child: AbsorbPointer(
+            key: Key('spotlight-settling'),
+            child: SizedBox.expand(),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildOverlay(TutorialSessionState session, TutorialTrack track) {
     final registry = ref.watch(spotlightRegistryProvider);
     return ListenableBuilder(
       listenable: registry,
@@ -55,7 +99,12 @@ class _SpotlightOverlayState extends ConsumerState<SpotlightOverlay> {
         final global = targetId == null ? null : registry.rectOf(targetId);
         if (targetId != null) _reveal(track, session.step, registry, targetId);
 
-        final bubble = _CoachBubble(session: session, track: track, step: step);
+        final bubble = _CoachBubble(
+          key: const Key('spotlight-bubble'),
+          session: session,
+          track: track,
+          step: step,
+        );
         if (global == null || step == null) {
           return Align(
             alignment: Alignment.bottomCenter,
@@ -77,6 +126,12 @@ class _SpotlightOverlayState extends ConsumerState<SpotlightOverlay> {
             );
             final padded = hole.inflate(step.padding);
             final above = padded.center.dy > constraints.maxHeight / 2;
+            // For controls at the very bottom (tabs) the hand points down
+            // from just above them; keep the bubble clear of it.
+            final handAbove =
+                step.dim &&
+                step.gesture == SpotlightGesture.tap &&
+                _Hand.pointsFromAbove(padded, MediaQuery.sizeOf(context));
             return Stack(
               children: [
                 if (step.dim)
@@ -122,7 +177,9 @@ class _SpotlightOverlayState extends ConsumerState<SpotlightOverlay> {
                     right: 12,
                     top: above ? null : padded.bottom + 14,
                     bottom: above
-                        ? constraints.maxHeight - padded.top + 14
+                        ? constraints.maxHeight -
+                              padded.top +
+                              (handAbove ? _Hand.size + 8 : 14)
                         : null,
                     child: bubble,
                   ),
@@ -245,6 +302,13 @@ class _DimPainter extends CustomPainter {
 /// the phone asks for reduced motion. It never fakes a gesture.
 class _Hand extends StatefulWidget {
   const _Hand({required this.hole, required this.swipe, this.beside = false});
+
+  static const size = 52.0;
+
+  /// Near the bottom edge (tabs), the hand points from above so the
+  /// control's label stays visible.
+  static bool pointsFromAbove(Rect hole, Size screen) =>
+      hole.bottom > screen.height - 96;
   final Rect hole;
   final bool swipe;
 
@@ -291,7 +355,7 @@ class _HandState extends State<_Hand> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    const size = 52.0;
+    const size = _Hand.size;
     return AnimatedBuilder(
       animation: _motion,
       builder: (context, _) {
@@ -304,8 +368,10 @@ class _HandState extends State<_Hand> with SingleTickerProviderStateMixin {
                   travel * Curves.easeInOut.transform(t)
             : widget.hole.right - size + 6;
         // Near the bottom edge (tabs), point from above so the label shows.
-        final nearBottom =
-            widget.hole.bottom > MediaQuery.sizeOf(context).height - 96;
+        final nearBottom = _Hand.pointsFromAbove(
+          widget.hole,
+          MediaQuery.sizeOf(context),
+        );
         final bob = 4 * math.sin(math.pi * t);
         final dy = widget.swipe || widget.beside
             ? widget.hole.center.dy - size / 2
@@ -351,6 +417,7 @@ class _CoachBubble extends ConsumerWidget {
     required this.session,
     required this.track,
     required this.step,
+    super.key,
   });
 
   final TutorialSessionState session;
@@ -498,6 +565,14 @@ class _CoachBubble extends ConsumerWidget {
                       key: const Key('spotlight-got-it'),
                       onPressed: controller.advance,
                       child: const Text('Got it'),
+                    ),
+                  if (current?.gesture == SpotlightGesture.field &&
+                      current?.advance == StepAdvance.event &&
+                      !offTrack)
+                    FilledButton(
+                      key: const Key('spotlight-next'),
+                      onPressed: controller.advance,
+                      child: const Text('Next'),
                     ),
                 ],
               ),

@@ -151,12 +151,57 @@ void main() {
     expect(router().state.uri.path, '/album/new');
     expect(title(tester), 'Type the album title');
 
-    await tester.tap(find.byKey(const Key('add-record-title')));
+    // Typing steps wait: tapping into the field, or typing, doesn't move on.
+    final titleField = find.descendant(
+      of: find.byKey(const Key('add-record-title')),
+      matching: find.byType(EditableText),
+    );
+    await tester.tap(titleField);
+    await settle(tester);
+    expect(title(tester), 'Type the album title');
+    await tester.enterText(titleField, 'Blue');
+    await settle(tester);
+    expect(title(tester), 'Type the album title');
+    await tester.enterText(titleField, 'Blue Train');
+    await settle(tester);
+    expect(title(tester), 'Type the album title');
+
+    // The keyboard's Next, with something typed, moves on to the artist.
+    await tester.testTextInput.receiveAction(TextInputAction.next);
     await settle(tester);
     expect(title(tester), 'Add the artist');
-    await tester.tap(find.byKey(const Key('add-record-artist')));
+
+    // Leaving the artist empty doesn't count as done...
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await settle(tester);
+    expect(title(tester), 'Add the artist');
+
+    // ...but the card's own Next always moves on.
+    await tester.tap(find.byKey(const Key('spotlight-next')));
     await settle(tester);
     expect(title(tester), 'Tap Save');
+    expect(find.byKey(const Key('spotlight-next')), findsNothing);
+    await finish(tester);
+  });
+
+  testWidgets('quick extra taps while the next screen opens are ignored', (
+    tester,
+  ) async {
+    await pumpApp(tester, records: false);
+    session().play(TutorialTrack.addRecord);
+    await settle(tester);
+    final at = rectOf(SpotlightId.addRecordEmpty).center;
+    await tester.tapAt(at);
+    // A double or triple tap: more taps while Add record slides in.
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+      await tester.tapAt(at);
+    }
+    await settle(tester);
+    expect(router().state.uri.path, '/album/new');
+    expect(state().step, 1);
+    expect(title(tester), 'Type the album title');
+    expect(find.textContaining('before scanning'), findsNothing);
     await finish(tester);
   });
 
@@ -222,6 +267,10 @@ void main() {
       rectOf(SpotlightId.navDiscover),
       tester.getRect(find.byIcon(Icons.explore_outlined)),
     );
+    // The hand pointing at the tab isn't hidden behind the bubble.
+    final hand = tester.getRect(find.byIcon(Icons.touch_app_rounded));
+    final bubble = tester.getRect(find.byKey(const Key('spotlight-bubble')));
+    expect(bubble.bottom, lessThanOrEqualTo(hand.top));
     // The tab's label is inside the spotlight too.
     await tester.tap(find.text('Discover'));
     await settle(tester);

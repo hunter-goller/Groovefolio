@@ -235,6 +235,40 @@ void main() {
       expect(find.byTooltip('Replay Log a spin'), findsOneWidget);
       expect(find.text('YOUR BADGES · 2'), findsOneWidget);
     });
+
+    testWidgets('tapping a badge in the tracklist explains it', (tester) async {
+      await tall(tester);
+      final h = _Harness(records: 2, plays: 1);
+      await h.pump(tester, initial: AppRoutes.tutorial);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('badge-logSpin')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('badge-logSpin')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('badge-details-logSpin')), findsOneWidget);
+      expect(find.text('Earned'), findsOneWidget);
+      expect(
+        find.text('Log a play of a record you’ve listened to.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('welcome badges explain themselves without starting', (
+      tester,
+    ) async {
+      await tall(tester);
+      final h = _Harness();
+      await h.pump(tester);
+      await tester.tap(find.byKey(const Key('welcome-badge-swipe')));
+      // The welcome record keeps spinning, so wait a set time instead.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.text('Not earned yet'), findsOneWidget);
+      expect(find.byKey(const Key('badge-details-play')), findsNothing);
+    });
   });
 
   group('playing a track', () {

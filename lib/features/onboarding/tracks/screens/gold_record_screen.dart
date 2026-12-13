@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vinyl_app/features/onboarding/tracks/tutorial_progress.dart';
 import 'package:vinyl_app/features/onboarding/tracks/tutorial_track.dart';
+import 'package:vinyl_app/features/onboarding/tracks/widgets/badge_details_sheet.dart';
 import 'package:vinyl_app/features/onboarding/tracks/widgets/tutorial_visuals.dart';
 import 'package:vinyl_app/routing/app_routes.dart';
 import 'package:vinyl_app/theme/theme_helpers.dart';
@@ -98,20 +99,30 @@ class _GoldRecordScreenState extends ConsumerState<GoldRecordScreen> {
                           children: [
                             for (final track
                                 in view?.badges ?? const <TutorialTrack>[])
-                              SizedBox(
-                                width: 92,
-                                child: Column(
-                                  children: [
-                                    BadgeMedal(track: track),
-                                    const SizedBox(height: 4),
-                                    ExcludeSemantics(
-                                      child: Text(
-                                        track.badge,
-                                        textAlign: TextAlign.center,
-                                        style: text.labelSmall,
+                              InkWell(
+                                key: Key('gold-badge-${track.name}'),
+                                borderRadius: BorderRadius.circular(12),
+                                onTap: () => showBadgeDetails(
+                                  context,
+                                  ref,
+                                  track,
+                                  canPlay: false,
+                                ),
+                                child: SizedBox(
+                                  width: 92,
+                                  child: Column(
+                                    children: [
+                                      BadgeMedal(track: track),
+                                      const SizedBox(height: 4),
+                                      ExcludeSemantics(
+                                        child: Text(
+                                          track.badge,
+                                          textAlign: TextAlign.center,
+                                          style: text.labelSmall,
+                                        ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
                           ],

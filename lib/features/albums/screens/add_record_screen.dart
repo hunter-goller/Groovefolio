@@ -69,6 +69,23 @@ class _AddRecordScreenState extends ConsumerState<AddRecordScreen> {
     if (mounted) setState(() {});
   }
 
+  /// Tells the tutorial a typing step is done once the person leaves the
+  /// field (usually with the keyboard's Next) with something typed in it.
+  Widget _tutorialField(
+    SpotlightId id,
+    TextEditingController controller,
+    Widget field,
+  ) => Focus(
+    canRequestFocus: false,
+    skipTraversal: true,
+    onFocusChange: (focused) {
+      if (!focused && controller.text.trim().isNotEmpty) {
+        ref.read(tutorialSessionProvider.notifier).stepEvent(id);
+      }
+    },
+    child: field,
+  );
+
   @override
   void dispose() {
     _titleController.removeListener(_refreshDiscogsPrefill);
@@ -210,12 +227,20 @@ class _AddRecordScreenState extends ConsumerState<AddRecordScreen> {
         );
         await file.writeAsBytes(bytes, flush: true);
         downloadedArtwork = file;
-      } on DiscogsFailure catch (failure) {
+      } on Object catch (error, stackTrace) {
+        // Any failure here (network, a full disk, an unwritable temp folder)
+        // only costs the cover: the release details are still applied.
+        if (error is! DiscogsFailure) {
+          logAppError('save Discogs artwork', error, stackTrace);
+        }
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                'Metadata applied, but artwork could not be downloaded: ${failure.message}',
+                error is DiscogsFailure
+                    ? 'Metadata applied, but artwork could not be downloaded: '
+                          '${error.message}'
+                    : 'Metadata applied, but artwork could not be saved.',
               ),
             ),
           );
@@ -223,7 +248,12 @@ class _AddRecordScreenState extends ConsumerState<AddRecordScreen> {
       }
     }
 
-    await _deleteDiscogsTempArtwork();
+    try {
+      await _deleteDiscogsTempArtwork();
+    } catch (error, stackTrace) {
+      // A leftover temp file is harmless; applying the release matters more.
+      logAppError('delete temporary Discogs artwork', error, stackTrace);
+    }
     if (!mounted) {
       return;
     }
@@ -470,27 +500,35 @@ class _AddRecordScreenState extends ConsumerState<AddRecordScreen> {
                         children: [
                           SpotlightTarget(
                             id: SpotlightId.addTitle,
-                            child: LabeledTextField(
-                              key: const Key('add-record-title'),
-                              label: 'TITLE *',
-                              controller: _titleController,
-                              hint: 'Blue Train',
-                              enabled: !isSaving,
-                              textInputAction: TextInputAction.next,
-                              validator: _requiredValidator('Title'),
+                            child: _tutorialField(
+                              SpotlightId.addTitle,
+                              _titleController,
+                              LabeledTextField(
+                                key: const Key('add-record-title'),
+                                label: 'TITLE *',
+                                controller: _titleController,
+                                hint: 'Blue Train',
+                                enabled: !isSaving,
+                                textInputAction: TextInputAction.next,
+                                validator: _requiredValidator('Title'),
+                              ),
                             ),
                           ),
                           SizedBox(height: tokens.space12),
                           SpotlightTarget(
                             id: SpotlightId.addArtist,
-                            child: LabeledTextField(
-                              key: const Key('add-record-artist'),
-                              label: 'ARTIST *',
-                              controller: _artistController,
-                              hint: 'John Coltrane',
-                              enabled: !isSaving,
-                              textInputAction: TextInputAction.next,
-                              validator: _requiredValidator('Artist'),
+                            child: _tutorialField(
+                              SpotlightId.addArtist,
+                              _artistController,
+                              LabeledTextField(
+                                key: const Key('add-record-artist'),
+                                label: 'ARTIST *',
+                                controller: _artistController,
+                                hint: 'John Coltrane',
+                                enabled: !isSaving,
+                                textInputAction: TextInputAction.next,
+                                validator: _requiredValidator('Artist'),
+                              ),
                             ),
                           ),
                         ],
