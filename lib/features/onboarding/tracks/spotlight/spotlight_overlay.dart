@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -28,13 +29,56 @@ class SpotlightOverlay extends ConsumerStatefulWidget {
 class _SpotlightOverlayState extends ConsumerState<SpotlightOverlay> {
   (TutorialTrack?, int)? _revealed;
 
+  /// How long taps are held back after a step changes, while the next
+  /// screen slides in. Without it, a quick second tap on the button just
+  /// pressed lands on whatever the new screen has under the finger.
+  static const settleTime = Duration(milliseconds: 450);
+  (TutorialTrack?, int)? _lastStep;
+  Timer? _settling;
+
+  @override
+  void dispose() {
+    _settling?.cancel();
+    super.dispose();
+  }
+
+  void _noteStep(TutorialTrack track, int step) {
+    final current = (track, step);
+    if (_lastStep == current) return;
+    final first = _lastStep == null || _lastStep!.$1 != track;
+    _lastStep = current;
+    if (first) return; // A track starting from a menu needs no hold.
+    _settling?.cancel();
+    _settling = Timer(settleTime, () {
+      if (mounted) setState(() => _settling = null);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(tutorialSessionProvider);
     final track = session.active;
     if (track == null || session.celebrating != null) {
+      _lastStep = null;
       return const SizedBox.shrink();
     }
+    _noteStep(track, session.step);
+    final overlay = _buildOverlay(session, track);
+    if (_settling == null) return overlay;
+    return Stack(
+      children: [
+        overlay,
+        const Positioned.fill(
+          child: AbsorbPointer(
+            key: Key('spotlight-settling'),
+            child: SizedBox.expand(),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildOverlay(TutorialSessionState session, TutorialTrack track) {
     final registry = ref.watch(spotlightRegistryProvider);
     return ListenableBuilder(
       listenable: registry,
@@ -498,6 +542,14 @@ class _CoachBubble extends ConsumerWidget {
                       key: const Key('spotlight-got-it'),
                       onPressed: controller.advance,
                       child: const Text('Got it'),
+                    ),
+                  if (current?.gesture == SpotlightGesture.field &&
+                      current?.advance == StepAdvance.event &&
+                      !offTrack)
+                    FilledButton(
+                      key: const Key('spotlight-next'),
+                      onPressed: controller.advance,
+                      child: const Text('Next'),
                     ),
                 ],
               ),
