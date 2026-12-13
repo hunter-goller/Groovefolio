@@ -58,6 +58,9 @@ All notable Groovefolio changes are recorded here. Historical ticket IDs retain 
 ### Performance
 - Collection search, sort and genre filter work in memory instead of reloading the whole collection on every keystroke, and the genre filter uses one query instead of one per record. It no longer flashes “no results” while genres load. Log Play search reuses the same loaded rows.
 - Stats loads about 4× faster on large collections. It now reads albums, plays and genres once per visit instead of reading the whole play history for each figure and querying genres record by record. Discover also loads genres in one query instead of one per record.
+### Backups
+- Back up collection now asks where the backup should go: **Share** (Google Drive, email, Quick Share or any other app) or **Save to this phone**. Android's save screen often only offers Downloads, so a backup couldn't reach Drive.
+
 ### Tutorial fixes from phone testing
 - The spotlight now lands on the right place after a screen slides in (it was off to the side on the Discover tab).
 - The tutorial waits behind dialogs, such as swipe practice’s “Nice move!”, instead of drawing its hand and ring over them.
