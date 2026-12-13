@@ -4,6 +4,9 @@ All notable Groovefolio changes are recorded here. Historical ticket IDs retain 
 
 ## Unreleased
 
+### Drafts
+- Add record and Edit record keep what you've typed if Android closes the app in the background (for example while you pick a photo), it crashes, or you swipe it away. Next time, Collection offers “Pick up where you left off?”, and the form fills itself back in with a Discard option. Saving, or leaving the form normally, clears the draft.
+
 ### Privacy
 - Disconnect in Settings now also deletes this phone's installation record from the Groovefolio server, so nothing about the phone is left there. The next Connect starts fresh.
 
