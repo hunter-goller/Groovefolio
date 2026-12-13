@@ -4,6 +4,9 @@ All notable Groovefolio changes are recorded here. Historical ticket IDs retain 
 
 ## Unreleased
 
+### Privacy
+- Disconnect in Settings now also deletes this phone's installation record from the Groovefolio server, so nothing about the phone is left there. The next Connect starts fresh.
+
 ### Forms
 - Edit record's Save at the top works as soon as the record shows; it used to stay greyed out until something else redrew the screen.
 - Edit record waits for a record's genres before showing the form, so they're never missing.
