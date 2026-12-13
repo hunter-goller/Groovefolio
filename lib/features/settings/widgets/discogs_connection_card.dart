@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:vinyl_app/features/onboarding/widgets/guide_target.dart';
+import 'package:vinyl_app/features/onboarding/tracks/spotlight/spotlight_target.dart';
 import 'package:vinyl_app/services/discogs/discogs_models.dart';
 import 'package:vinyl_app/services/discogs/discogs_providers.dart';
 import 'package:vinyl_app/theme/theme_helpers.dart';
@@ -137,6 +137,23 @@ class DiscogsConnectionCard extends StatelessWidget {
                   onClearFailure: onClearFailure,
                 ),
               ),
+            if (accountAsync case AsyncData(value: null))
+              Consumer(
+                builder: (context, ref, _) =>
+                    ref.watch(discogsConnectionLostProvider)
+                    ? Padding(
+                        key: const Key('discogs-connection-lost'),
+                        padding: EdgeInsets.only(top: tokens.space12),
+                        child: const _MessagePanel(
+                          icon: Icons.link_off_rounded,
+                          message:
+                              'Your Discogs connection ended because it went '
+                              'unused for a long time. Your records are safe. '
+                              'Connect again to keep importing and searching.',
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
             SizedBox(height: tokens.space16),
             Divider(color: context.theme.dividerColor),
             SizedBox(height: tokens.space12),
@@ -270,9 +287,8 @@ class _ConnectionBody extends StatelessWidget {
           SizedBox(height: tokens.space8),
           _DiscogsDataLink(account: account!),
           SizedBox(height: tokens.space12),
-          GuideTarget(
-            steps: const [0],
-            outlineGap: true,
+          SpotlightTarget(
+            id: SpotlightId.discogsImport,
             child: FilledButton.icon(
               key: const Key('discogs-import-collection-button'),
               onPressed: onImport,
@@ -293,9 +309,8 @@ class _ConnectionBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        GuideTarget(
-          steps: const [0],
-          outlineGap: true,
+        SpotlightTarget(
+          id: SpotlightId.discogsConnect,
           child: FilledButton.icon(
             key: const Key('connect-discogs-button'),
             onPressed: () => onConnect(),

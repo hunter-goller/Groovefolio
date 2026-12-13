@@ -27,15 +27,13 @@ class DiscogsApiClient {
     return response.status == 204 ? const {} : response.json();
   }
 
-  Future<DiscogsAccount?> account() async {
+  Future<DiscogsAccount?> account({
+    Duration timeout = connectionTimeout,
+  }) async {
     if (!await session.hasSession()) {
       return null;
     }
-    final json = await call(
-      'GET',
-      '/v1/discogs/account',
-      timeout: connectionTimeout,
-    );
+    final json = await call('GET', '/v1/discogs/account', timeout: timeout);
     if (json['connected'] == false) {
       return null;
     }
@@ -215,24 +213,4 @@ class DiscogsApiClient {
       (v[key] as List<dynamic>).cast<Map<String, dynamic>>();
   List<String> _strings(Object? value) =>
       value == null ? const [] : (value as List<dynamic>).cast<String>();
-}
-
-List<String> discogsBarcodeSearchCandidates(String barcode) {
-  final normalized = barcode.replaceAll(RegExp(r'[^0-9]'), '');
-  if (normalized.isEmpty) {
-    throw ArgumentError.value(
-      barcode,
-      'barcode',
-      'Discogs barcode cannot be empty.',
-    );
-  }
-
-  final candidates = <String>[normalized];
-  if (normalized.length == 13 && normalized.startsWith('0')) {
-    candidates.add(normalized.substring(1));
-  } else if (normalized.length == 12) {
-    candidates.add('0$normalized');
-  }
-
-  return List<String>.unmodifiable(candidates.toSet());
 }
