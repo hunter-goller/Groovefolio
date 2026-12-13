@@ -30,6 +30,7 @@ class TrackStep {
     this.skippable = false,
     this.padding = 8,
     this.quiet = false,
+    this.hidden = false,
   });
 
   /// The first of these that is on screen is spotlighted (for example the
@@ -54,6 +55,10 @@ class TrackStep {
   /// Waiting for something the app shows itself (like the NFC write
   /// dialog): no spotlight, just a small bubble with a way back.
   final bool quiet;
+
+  /// The app is busy with what the user just started (a Discogs import):
+  /// show nothing at all until the track's completion event arrives.
+  final bool hidden;
 }
 
 /// How Track 1 fills the shelf.
@@ -78,7 +83,16 @@ const _discogsSteps = [
     targets: [SpotlightId.discogsImportSelected],
     title: 'Pick what to bring in',
     body: 'Untick anything you don’t own any more, then tap Import.',
+  ),
+  // Importing can take minutes and has its own progress and Cancel, so the
+  // tutorial steps aside and comes back when the import finishes.
+  TrackStep(
+    targets: [],
+    title: 'Importing your records',
+    body: 'This can take a few minutes.',
+    gesture: SpotlightGesture.none,
     advance: StepAdvance.completion,
+    hidden: true,
   ),
 ];
 
@@ -96,17 +110,21 @@ List<TrackStep> trackScript(
       title: 'Add your first record',
       body: 'Tap Add record.',
     ),
+    // Typing steps wait for the person to finish: they move on when the
+    // field is left with something in it (keyboard Next), or with Next here.
     TrackStep(
       targets: [SpotlightId.addTitle],
       title: 'Type the album title',
-      body: 'For example, Kind of Blue.',
+      body: 'For example, Kind of Blue. Then tap Next.',
       gesture: SpotlightGesture.field,
+      advance: StepAdvance.event,
     ),
     TrackStep(
       targets: [SpotlightId.addArtist],
       title: 'Add the artist',
-      body: 'Who made it? A cover photo is optional.',
+      body: 'Who made it? A cover photo is optional. Then tap Next.',
       gesture: SpotlightGesture.field,
+      advance: StepAdvance.event,
     ),
     TrackStep(
       targets: [SpotlightId.addSave],

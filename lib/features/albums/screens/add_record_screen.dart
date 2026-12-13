@@ -69,6 +69,23 @@ class _AddRecordScreenState extends ConsumerState<AddRecordScreen> {
     if (mounted) setState(() {});
   }
 
+  /// Tells the tutorial a typing step is done once the person leaves the
+  /// field (usually with the keyboard's Next) with something typed in it.
+  Widget _tutorialField(
+    SpotlightId id,
+    TextEditingController controller,
+    Widget field,
+  ) => Focus(
+    canRequestFocus: false,
+    skipTraversal: true,
+    onFocusChange: (focused) {
+      if (!focused && controller.text.trim().isNotEmpty) {
+        ref.read(tutorialSessionProvider.notifier).stepEvent(id);
+      }
+    },
+    child: field,
+  );
+
   @override
   void dispose() {
     _titleController.removeListener(_refreshDiscogsPrefill);
@@ -483,27 +500,35 @@ class _AddRecordScreenState extends ConsumerState<AddRecordScreen> {
                         children: [
                           SpotlightTarget(
                             id: SpotlightId.addTitle,
-                            child: LabeledTextField(
-                              key: const Key('add-record-title'),
-                              label: 'TITLE *',
-                              controller: _titleController,
-                              hint: 'Blue Train',
-                              enabled: !isSaving,
-                              textInputAction: TextInputAction.next,
-                              validator: _requiredValidator('Title'),
+                            child: _tutorialField(
+                              SpotlightId.addTitle,
+                              _titleController,
+                              LabeledTextField(
+                                key: const Key('add-record-title'),
+                                label: 'TITLE *',
+                                controller: _titleController,
+                                hint: 'Blue Train',
+                                enabled: !isSaving,
+                                textInputAction: TextInputAction.next,
+                                validator: _requiredValidator('Title'),
+                              ),
                             ),
                           ),
                           SizedBox(height: tokens.space12),
                           SpotlightTarget(
                             id: SpotlightId.addArtist,
-                            child: LabeledTextField(
-                              key: const Key('add-record-artist'),
-                              label: 'ARTIST *',
-                              controller: _artistController,
-                              hint: 'John Coltrane',
-                              enabled: !isSaving,
-                              textInputAction: TextInputAction.next,
-                              validator: _requiredValidator('Artist'),
+                            child: _tutorialField(
+                              SpotlightId.addArtist,
+                              _artistController,
+                              LabeledTextField(
+                                key: const Key('add-record-artist'),
+                                label: 'ARTIST *',
+                                controller: _artistController,
+                                hint: 'John Coltrane',
+                                enabled: !isSaving,
+                                textInputAction: TextInputAction.next,
+                                validator: _requiredValidator('Artist'),
+                              ),
                             ),
                           ),
                         ],

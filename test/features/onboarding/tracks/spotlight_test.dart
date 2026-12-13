@@ -151,12 +151,57 @@ void main() {
     expect(router().state.uri.path, '/album/new');
     expect(title(tester), 'Type the album title');
 
-    await tester.tap(find.byKey(const Key('add-record-title')));
+    // Typing steps wait: tapping into the field, or typing, doesn't move on.
+    final titleField = find.descendant(
+      of: find.byKey(const Key('add-record-title')),
+      matching: find.byType(EditableText),
+    );
+    await tester.tap(titleField);
+    await settle(tester);
+    expect(title(tester), 'Type the album title');
+    await tester.enterText(titleField, 'Blue');
+    await settle(tester);
+    expect(title(tester), 'Type the album title');
+    await tester.enterText(titleField, 'Blue Train');
+    await settle(tester);
+    expect(title(tester), 'Type the album title');
+
+    // The keyboard's Next, with something typed, moves on to the artist.
+    await tester.testTextInput.receiveAction(TextInputAction.next);
     await settle(tester);
     expect(title(tester), 'Add the artist');
-    await tester.tap(find.byKey(const Key('add-record-artist')));
+
+    // Leaving the artist empty doesn't count as done...
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await settle(tester);
+    expect(title(tester), 'Add the artist');
+
+    // ...but the card's own Next always moves on.
+    await tester.tap(find.byKey(const Key('spotlight-next')));
     await settle(tester);
     expect(title(tester), 'Tap Save');
+    expect(find.byKey(const Key('spotlight-next')), findsNothing);
+    await finish(tester);
+  });
+
+  testWidgets('quick extra taps while the next screen opens are ignored', (
+    tester,
+  ) async {
+    await pumpApp(tester, records: false);
+    session().play(TutorialTrack.addRecord);
+    await settle(tester);
+    final at = rectOf(SpotlightId.addRecordEmpty).center;
+    await tester.tapAt(at);
+    // A double or triple tap: more taps while Add record slides in.
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+      await tester.tapAt(at);
+    }
+    await settle(tester);
+    expect(router().state.uri.path, '/album/new');
+    expect(state().step, 1);
+    expect(title(tester), 'Type the album title');
+    expect(find.textContaining('before scanning'), findsNothing);
     await finish(tester);
   });
 
@@ -216,6 +261,16 @@ void main() {
     await tester.tap(find.byKey(const Key('spotlight-got-it')));
     await settle(tester);
     expect(title(tester), 'Now tap Discover');
+    // The spotlight sits on the tab after the page slid in, not where the
+    // tab was partway through the slide.
+    expect(
+      rectOf(SpotlightId.navDiscover),
+      tester.getRect(find.byIcon(Icons.explore_outlined)),
+    );
+    // The hand pointing at the tab isn't hidden behind the bubble.
+    final hand = tester.getRect(find.byIcon(Icons.touch_app_rounded));
+    final bubble = tester.getRect(find.byKey(const Key('spotlight-bubble')));
+    expect(bubble.bottom, lessThanOrEqualTo(hand.top));
     // The tab's label is inside the spotlight too.
     await tester.tap(find.text('Discover'));
     await settle(tester);
@@ -314,12 +369,55 @@ void main() {
     await settle(tester);
     expect(find.byKey(const Key('practice-delete')), findsOneWidget);
     expect(find.byKey(const Key('delete-record-confirm')), findsNothing);
+    // The tutorial waits behind the dialog instead of drawing over it.
+    expect(find.byKey(const Key('spotlight-title')), findsNothing);
+    expect(find.text('Show me'), findsNothing);
     await tester.tap(find.byKey(const Key('practice-delete-ok')));
     await settle(tester);
     expect(find.text('TRACK 5 COMPLETE'), findsOneWidget);
     expect(find.text('Smooth Operator'), findsOneWidget);
     final albums = await tester.runAsync(() => db.select(db.albums).get());
     expect(albums, hasLength(2), reason: 'nothing was deleted');
+    await finish(tester);
+  });
+
+  testWidgets('Discogs import: the tutorial steps aside while importing', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    session()
+      ..play(TutorialTrack.discogsImport)
+      ..jumpTo(trackScript(TutorialTrack.discogsImport).length - 1);
+    await settle(tester);
+    expect(state().currentStep?.hidden, isTrue);
+    expect(find.byKey(const Key('spotlight-title')), findsNothing);
+    expect(find.text('Importing your records'), findsNothing);
+    await finish(tester);
+  });
+
+  test('Discogs: tapping Import moves on to the hidden wait', () {
+    final steps = trackScript(TutorialTrack.discogsImport);
+    final pick = steps[steps.length - 2];
+    expect(pick.targets, [SpotlightId.discogsImportSelected]);
+    expect(pick.advance, StepAdvance.tap);
+    expect(steps.last.hidden, isTrue);
+    expect(steps.last.advance, StepAdvance.completion);
+  });
+
+  testWidgets('Track 6: Settings, then the Back up collection row', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    session().play(TutorialTrack.backup, home: '/');
+    await settle(tester);
+    expect(title(tester), 'Back up your shelf');
+    await tester.tapAt(rectOf(SpotlightId.settingsGear).center);
+    await settle(tester);
+    expect(title(tester), 'Tap Back up collection');
+    expect(
+      rectOf(SpotlightId.backupTile),
+      tester.getRect(find.byKey(const Key('backup-collection'))),
+    );
     await finish(tester);
   });
 
@@ -339,12 +437,12 @@ void main() {
     await finish(tester);
   });
 
-  test('every script step names a control, except the quiet NFC wait', () {
+  test('every script step names a control, except quiet and hidden waits', () {
     for (final track in TutorialTrack.values) {
       for (final path in ShelfPath.values) {
         for (final step in trackScript(track, path: path)) {
           expect(
-            step.targets.isNotEmpty || step.quiet,
+            step.targets.isNotEmpty || step.quiet || step.hidden,
             isTrue,
             reason: '$track',
           );
