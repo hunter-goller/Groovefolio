@@ -112,17 +112,9 @@ String normalizeNfcTagIdentifier(String identifier) {
   return compact.toUpperCase();
 }
 
-/// Resolves one physical NFC scan to the album associated with that tag.
-///
-/// Keeping the play-logging workflow behind this small boundary makes the
-/// automated service tests independent of NFC hardware.
-abstract interface class INfcAlbumScanner {
-  Stream<String> startScan({Duration timeout = _defaultNfcTimeout});
-}
-
 /// Coordinates foreground NFC polling, NDEF writing, and local tag-to-album
 /// resolution for the record and Log Play flows.
-class NfcService implements INfcAlbumScanner {
+class NfcService {
   NfcService(
     this._platform,
     this._repository, {
@@ -276,32 +268,6 @@ class NfcService implements INfcAlbumScanner {
           stackTrace,
         );
       }
-    } finally {
-      try {
-        await _finishSession();
-      } finally {
-        await _endPlatformIntentGate();
-        _endOperation();
-      }
-    }
-  }
-
-  /// Starts one foreground scan and emits the locally registered album ID.
-  /// The physical tag identifier is deliberately never exposed to UI callers.
-  @override
-  Stream<String> startScan({Duration timeout = _defaultNfcTimeout}) async* {
-    _beginOperation();
-    try {
-      await _beginPlatformIntentGate();
-      await _ensureAvailable();
-      final tag = await _poll(timeout, fallback: NfcFailure.readFailed);
-      final tagIdentifier = _requireTagIdentifier(tag.identifier);
-      final association = await _findByTagId(tagIdentifier);
-
-      if (association == null) {
-        throw NfcException.forFailure(NfcFailure.unregisteredTag);
-      }
-      yield association.albumId;
     } finally {
       try {
         await _finishSession();
