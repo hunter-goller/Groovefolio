@@ -21,6 +21,13 @@ tests, which compile the app's Android code (after
 everything, so an Android or release-only failure shows up right after merging
 rather than on release day. The required check name stays **Flutter CI**.
 
+Whenever the Android steps run, `gradle/actions/setup-gradle` (basic provider,
+MIT) restores the Gradle wrapper and downloaded libraries. Only runs on `main`
+save that cache; PRs and tags reuse it. Without it every run downloaded Kotlin
+and the Android plugin from Maven Central, whose rate limit ("429 Too Many
+Requests") failed several checks in December 2026. If a check still fails that
+way, rerun it.
+
 ## Releasing a version
 
 1. Bump `version:` in `pubspec.yaml` (for example `1.0.1+2`; the number after

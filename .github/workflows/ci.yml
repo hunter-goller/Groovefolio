@@ -78,6 +78,18 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Cache Gradle downloads
+        if: steps.android.outputs.changed == 'true'
+        # Keeps the Gradle wrapper and what Gradle downloads (Kotlin, the
+        # Android plugin) between runs, so most runs don't fetch them from
+        # Maven Central again: its rate limit ("429 Too Many Requests") failed
+        # several checks. Only runs on main save the cache; PRs reuse main's.
+        # The basic provider is open source (MIT) and free for private
+        # repositories, unlike the default one.
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
       - name: Prepare Android build files
         if: steps.android.outputs.changed == 'true'
         # Writes local.properties and the plugin list Gradle needs without

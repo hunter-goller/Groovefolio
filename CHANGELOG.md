@@ -4,6 +4,9 @@ All notable Groovefolio changes are recorded here. Historical ticket IDs retain 
 
 ## Unreleased
 
+### CI
+- Gradle downloads (Kotlin, the Android plugin) are cached between CI runs, so checks stop failing when Maven Central rate-limits GitHub's runners.
+
 ### Drafts
 - Add record and Edit record keep what you've typed if Android closes the app in the background (for example while you pick a photo), it crashes, or you swipe it away. Next time, Collection offers “Pick up where you left off?”, and the form fills itself back in with a Discard option. Saving, or leaving the form normally, clears the draft.
 
