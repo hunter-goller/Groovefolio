@@ -17,7 +17,8 @@ of it is declared:
 - cover photos taken or picked by the user, and downloaded artwork;
 - NFC tag links;
 - tutorial progress, settings and notifications;
-- camera frames from the barcode scanner (ML Kit decodes them on the device).
+- camera frames from the barcode scanner (ML Kit decodes them on the device);
+- the error log, until the user chooses to share a problem report (below).
 
 Backups (Settings → Back up collection, once PR #101 is merged) are written
 to a file the user picks with the system file picker. Groovefolio doesn't
@@ -73,6 +74,28 @@ records by hand or by search without ever scanning.
 When filling in **Device or other IDs**, tick all the purposes from both
 tables above. Play asks once per data type, not once per source.
 
+### Sent only when the user shares a problem report (optional)
+
+**Settings → Report a problem** builds a text report the user can read in
+full and then share through Android's share sheet to an app they pick
+(usually email to the developer). Nothing is sent automatically, and there is
+no crash-reporting SDK. The report holds the error log kept on the phone
+(error text with links, email addresses and keys removed, stack traces, the
+screen that was open), the user's own note, the app version, and the phone's
+maker, model and Android version.
+
+| Play data type | Collected | Shared | Ephemeral | Required or optional | Purpose |
+|---|---|---|---|---|---|
+| **App info and performance → Crash logs** | Yes | No | No | Optional | App functionality (fixing problems) |
+| **App info and performance → Diagnostics** | Yes | No | No | Optional | App functionality (fixing problems) |
+| **App activity → Other user-generated content** (the note) | Yes | No | No | Optional | App functionality (fixing problems) |
+
+**Check** whether Play counts a report the user writes and sends themselves
+as collection; its guidance treats user-initiated transfers as exempt from
+*sharing*, not from *collection*, so declaring these as optional is the safe
+choice. If Diagnostics is already ticked for ML Kit, add this purpose to it.
+Delete reports once the problem is fixed and say so in the privacy policy.
+
 ### Not collected
 
 Location, contacts, financial info (purchase prices stay on the phone),
@@ -118,5 +141,7 @@ this.
    app is used while connected (true with the Discogs keep-alive, PR #122,
    and backend PR #17); P13 should say the IP hash is used only for
    registration limits.
-4. Re-check this file whenever a PR adds a network call, an SDK, or a new
+4. Add the problem report to the privacy policy: what's in it, that it's
+   only sent when the user shares it, who reads it and how long it's kept.
+5. Re-check this file whenever a PR adds a network call, an SDK, or a new
    kind of data sent off the phone.

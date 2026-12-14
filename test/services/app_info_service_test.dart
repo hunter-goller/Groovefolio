@@ -21,6 +21,22 @@ void main() {
       'Version 3.2.1 (build 42)',
     );
   });
+  test('reads the phone details for problem reports', () async {
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      return {
+        'version': '3.2.1',
+        'build': '42',
+        'manufacturer': 'samsung',
+        'model': 'SM-S908U',
+        'android': '14',
+        'sdk': 34,
+      };
+    });
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final info = await container.read(appBuildInfoProvider.future);
+    expect(info?.device, 'samsung SM-S908U · Android 14 (API 34)');
+  });
   test('missing native implementation has no invented version', () async {
     final container = ProviderContainer();
     addTearDown(container.dispose);

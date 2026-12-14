@@ -4,6 +4,10 @@ All notable Groovefolio changes are recorded here. Historical ticket IDs retain 
 
 ## Unreleased
 
+### Problem reports
+- New **Settings → Report a problem** (APP-10). Groovefolio keeps a short log of errors on the phone, with links, email addresses and keys removed. You can add a note, see exactly what will be sent, and share the report through any app (email, Messages, Drive…). Nothing is sent unless you share it, and you can clear the log.
+- After an unexpected error, the next launch asks once: “Something went wrong last time. Send a report?”
+
 ### Drafts
 - Add record and Edit record keep what you've typed if Android closes the app in the background (for example while you pick a photo), it crashes, or you swipe it away. Next time, Collection offers “Pick up where you left off?”, and the form fills itself back in with a Discard option. Saving, or leaving the form normally, clears the draft.
 

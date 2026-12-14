@@ -45,3 +45,20 @@ Send this to anyone who had a build from before the ID change:
 - Say which build (version and number from **Settings → About**).
 - Say whether Discogs is connected.
 - For NFC problems, say whether the app was open, in the background or closed.
+
+## Sending a problem report
+
+The easiest way to report a bug is **Settings → Report a problem**:
+
+1. Type what you were doing when it went wrong (optional, but it helps most).
+2. Tap **Share report** and pick email (or any app) to send it to the
+   developer.
+
+The report includes any errors the app saved, the app version, and your
+phone's model and Android version. Tap **See what will be sent** to read it
+first. Links, email addresses and keys are removed from error text. Nothing is
+sent unless you share it, and **Clear saved errors** removes the log.
+
+If the app hit an unexpected error, it asks “Something went wrong last time.
+Send a report?” the next time you open it. Tap **Report** to go straight to
+this screen.

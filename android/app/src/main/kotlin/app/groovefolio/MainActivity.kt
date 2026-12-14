@@ -131,7 +131,17 @@ open class MainActivity : FlutterActivity() {
                     } else {
                         info.versionCode.toString()
                     }
-                    result.success(mapOf("version" to info.versionName, "build" to build))
+                    // The phone details go only into problem reports the user shares.
+                    result.success(
+                        mapOf(
+                            "version" to info.versionName,
+                            "build" to build,
+                            "manufacturer" to Build.MANUFACTURER,
+                            "model" to Build.MODEL,
+                            "android" to Build.VERSION.RELEASE,
+                            "sdk" to Build.VERSION.SDK_INT,
+                        ),
+                    )
                 }
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, METHOD_CHANNEL)

@@ -13,8 +13,10 @@ import 'package:vinyl_app/features/startup/app_startup.dart';
 import 'package:vinyl_app/providers/repository_providers.dart';
 import 'package:vinyl_app/routing/app_routes.dart';
 import 'package:vinyl_app/routing/router.dart';
+import 'package:vinyl_app/services/app_info_service.dart';
 import 'package:vinyl_app/services/backup/backup_file_gateway.dart';
 import 'package:vinyl_app/services/backup/rescue_copy_service.dart';
+import 'package:vinyl_app/services/diagnostics/error_log.dart';
 import 'package:vinyl_app/services/discogs/discogs_providers.dart';
 import 'package:vinyl_app/services/nfc/nfc_delivery_context.dart';
 import 'package:vinyl_app/services/nfc/nfc_intent_play_handler.dart';
@@ -33,10 +35,18 @@ const _simulateStartupFailure =
     !kReleaseMode &&
     bool.fromEnvironment('GROOVEFOLIO_SIMULATE_STARTUP_FAILURE');
 
+/// Debug and profile builds only: `--dart-define=GROOVEFOLIO_SIMULATE_UNEXPECTED_ERROR=true`
+/// throws an uncaught error a few seconds after launch, to check the error
+/// log and the next launch's report prompt on a phone. Release builds ignore it.
+const _simulateUnexpectedError =
+    !kReleaseMode &&
+    bool.fromEnvironment('GROOVEFOLIO_SIMULATE_UNEXPECTED_ERROR');
+
 Future<void> main() async {
   final widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
   FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
   final appLinks = AppLinks();
+  _keepErrorLog();
 
   runApp(
     AppStartup(
@@ -72,9 +82,60 @@ Future<void> main() async {
     ),
   );
 
+  if (_simulateUnexpectedError) {
+    Timer(const Duration(seconds: 5), () {
+      throw StateError('Simulated unexpected error for testing.');
+    });
+  }
+
   // Flutter now owns loading/error recovery as well as the successful app.
   widgetsBinding.addPostFrameCallback((_) => FlutterNativeSplash.remove());
 }
+
+/// Saves unexpected errors, and the ones the app handles (`logAppError`),
+/// to a short log on the phone. It leaves the phone only if the user shares
+/// it from Settings → Report a problem. Flutter's own handling (printing in
+/// debug builds) still runs.
+void _keepErrorLog() {
+  final log = ErrorLog(store: FileErrorLogStore());
+  ErrorLog.current = log;
+
+  final presentError = FlutterError.onError;
+  FlutterError.onError = (details) {
+    final library = details.library ?? 'Flutter';
+    final context = details.context?.toDescription();
+    log.record(
+      ErrorKind.unexpected,
+      context == null || context.isEmpty ? library : '$library, $context',
+      details.exception,
+      details.stack,
+    );
+    presentError?.call(details);
+  };
+
+  final platformError = PlatformDispatcher.instance.onError;
+  PlatformDispatcher.instance.onError = (error, stackTrace) {
+    log.record(ErrorKind.unexpected, 'background work', error, stackTrace);
+    return platformError?.call(error, stackTrace) ?? false;
+  };
+}
+
+/// True while an earlier launch's unexpected error hasn't been offered to the
+/// user yet. Follows the log, which loads from the phone in the background.
+class _OfferProblemReport extends Notifier<bool> {
+  @override
+  bool build() {
+    final log = ref.watch(errorLogProvider);
+    void update() => state = log.unseenFromEarlierLaunches > 0;
+    log.addListener(update);
+    ref.onDispose(() => log.removeListener(update));
+    return log.unseenFromEarlierLaunches > 0;
+  }
+}
+
+final _offerProblemReportProvider = NotifierProvider<_OfferProblemReport, bool>(
+  _OfferProblemReport.new,
+);
 
 /// Root integration point for app-link OAuth callbacks and Android NFC
 /// deliveries. NFC play persistence, feedback, and navigation stay separate
@@ -250,6 +311,30 @@ class MyApp extends ConsumerWidget {
 
     final router = ref.watch(routerProvider);
     final themeMode = ref.watch(themeModeControllerProvider);
+
+    // What the error log notes with each entry.
+    ErrorLog.current?.currentScreen = () =>
+        router.routerDelegate.currentConfiguration.uri.path;
+    ref.listen(appBuildInfoProvider, (previous, next) {
+      ErrorLog.current?.appVersion = next.value?.label;
+    });
+    // Watched rather than listened to, so it also fires when the log loaded
+    // before this widget. It turns false again once the prompt is shown.
+    if (ref.watch(_offerProblemReportProvider)) {
+      // After the frame: marking it seen changes this provider.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final log = ref.read(errorLogProvider);
+        if (log.unseenFromEarlierLaunches == 0) return;
+        log.markSeen();
+        _showNfcMessage(
+          'Something went wrong last time. Send a report?',
+          action: SnackBarAction(
+            label: 'Report',
+            onPressed: () => router.push<void>(AppRoutes.reportProblem),
+          ),
+        );
+      });
+    }
 
     if (ref.watch(appLinksEnabledProvider)) {
       ref.listen(discogsIncomingUriProvider, (previous, next) {
