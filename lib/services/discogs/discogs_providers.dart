@@ -200,7 +200,8 @@ class DiscogsAuthorizationController
       if (status == 'pending' && _recheckRequested) {
         _recheckRequested = false;
         state = const DiscogsAuthorizationState.awaitingCallback();
-        return checkAuthorization();
+        await checkAuthorization();
+        return;
       }
       ref.invalidate(discogsAccountProvider);
       state = switch (status) {

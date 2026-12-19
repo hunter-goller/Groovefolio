@@ -70,9 +70,10 @@ void main() {
     expect(secondPath, firstPath);
     expect(await File(secondPath).readAsBytes(), [9, 9]);
 
-    final artworkFiles = Directory(
-      p.join(documentsDirectory.path, 'artwork'),
-    ).listSync().whereType<File>().toList();
+    final artworkFiles = Directory(p.join(documentsDirectory.path, 'artwork'))
+        .listSync()
+        .whereType<File>()
+        .toList();
     expect(artworkFiles, hasLength(1));
   });
 

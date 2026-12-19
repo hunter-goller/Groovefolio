@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vinyl_app/services/backend/backend_transport.dart';
 import 'package:vinyl_app/services/backend/installation_session.dart';
 import 'package:vinyl_app/services/discogs/discogs_models.dart';
+
 import 'backend_test_support.dart';
 
 void main() {
@@ -75,31 +77,28 @@ void main() {
     },
   );
 
-  test(
-    'lost rotation response survives restart and probes persisted successor first',
-    () async {
-      store.seed(days: 1);
-      final initial = make((method, uri, headers, body, limit) async {
-        throw TimeoutException('lost');
-      });
-      await expectLater(
-        initial.request('GET', '/v1/discogs/account'),
-        throwsA(isA<DiscogsNetworkFailure>()),
+  test('lost rotation response survives restart and probes persisted successor first', () async {
+    store.seed(days: 1);
+    final initial = make((method, uri, headers, body, limit) async {
+      throw TimeoutException('lost');
+    });
+    await expectLater(
+      initial.request('GET', '/v1/discogs/account'),
+      throwsA(isA<DiscogsNetworkFailure>()),
+    );
+    expect(jsonDecode(store.values['session']!)['pendingToken'], nextToken);
+    final seen = <String>[];
+    final recovered = make((method, uri, headers, body, limit) async {
+      seen.add(uri.path);
+      expect(headers['Authorization'], 'Bearer $nextToken');
+      return response(
+        200,
+        uri.path == '/v1/installation' ? identity() : {'connected': true},
       );
-      expect(jsonDecode(store.values['session']!)['pendingToken'], nextToken);
-      final seen = <String>[];
-      final recovered = make((method, uri, headers, body, limit) async {
-        seen.add(uri.path);
-        expect(headers['Authorization'], 'Bearer $nextToken');
-        return response(
-          200,
-          uri.path == '/v1/installation' ? identity() : {'connected': true},
-        );
-      });
-      await recovered.request('GET', '/v1/discogs/account');
-      expect(seen, ['/v1/installation', '/v1/discogs/account']);
-    },
-  );
+    });
+    await recovered.request('GET', '/v1/discogs/account');
+    expect(seen, ['/v1/installation', '/v1/discogs/account']);
+  });
 
   test(
     'unsent successor recovers via old token and reuses same successor',
