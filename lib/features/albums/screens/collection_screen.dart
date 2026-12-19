@@ -9,6 +9,7 @@ import 'package:vinyl_app/features/onboarding/tracks/spotlight/spotlight_target.
 import 'package:vinyl_app/features/onboarding/tracks/tutorial_session.dart';
 import 'package:vinyl_app/features/onboarding/tracks/widgets/practice_delete.dart';
 import 'package:vinyl_app/features/plays/screens/log_play_screen.dart';
+import 'package:vinyl_app/features/settings/backup_reminder.dart';
 import 'package:vinyl_app/providers/album_providers.dart';
 import 'package:vinyl_app/providers/genre_providers.dart';
 import 'package:vinyl_app/routing/app_routes.dart';
@@ -557,6 +558,7 @@ class _CollectionBody extends StatelessWidget {
             ),
             SizedBox(height: tokens.space12),
           ],
+          const _BackupNudgeCard(),
           if (albums.isNotEmpty || hasSearch || selectedGenre != null) ...[
             _CollectionSummaryPills(
               recordCount: albums.length,
@@ -634,6 +636,86 @@ class _CollectionBody extends StatelessWidget {
     CollectionSort.alphabetical => 'Albums A–Z',
     CollectionSort.mostPlayed => 'Most played',
   };
+}
+
+/// Asks for a backup once there's a collection worth keeping and no recent
+/// backup. Not now hides it for two weeks.
+class _BackupNudgeCard extends ConsumerWidget {
+  const _BackupNudgeCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(showBackupNudgeProvider)) return const SizedBox.shrink();
+    final tokens = context.tokens;
+    final last = ref.watch(backupStatusProvider).value?.lastBackup;
+    final now = ref.watch(backupClockProvider)();
+    final count = ref.watch(albumsProvider).value?.length ?? 0;
+    final message = last == null
+        ? 'Your $count records are only on this phone. A backup keeps them '
+              'safe if it’s lost or reset.'
+        : 'Your last backup was '
+              '${agoLabel(DateTime(now.year, now.month, now.day).difference(DateTime(last.year, last.month, last.day)).inDays)}'
+              '. Back up again to keep your newer records and plays.';
+    return Padding(
+      padding: EdgeInsets.only(bottom: tokens.space12),
+      child: Card(
+        key: const Key('collection-backup-nudge'),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            tokens.space16,
+            tokens.space16,
+            tokens.space8,
+            tokens.space8,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.save_alt_outlined,
+                    color: AppThemeTokens.accent,
+                  ),
+                  SizedBox(width: tokens.space12),
+                  Expanded(
+                    child: Text(
+                      'Back up your collection',
+                      style: context.theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: tokens.space8),
+              Padding(
+                padding: EdgeInsets.only(right: tokens.space8),
+                child: Text(message),
+              ),
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: tokens.space8,
+                children: [
+                  TextButton(
+                    key: const Key('collection-backup-nudge-later'),
+                    onPressed: () => ref
+                        .read(backupStatusProvider.notifier)
+                        .snoozeReminder(),
+                    child: const Text('Not now'),
+                  ),
+                  FilledButton(
+                    key: const Key('collection-backup-nudge-go'),
+                    onPressed: () => context.push(AppRoutes.settingsBackUpNow),
+                    child: const Text('Back up'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _CollectionFilterControls extends StatelessWidget {

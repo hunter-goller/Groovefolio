@@ -16,7 +16,10 @@ import 'package:vinyl_app/theme/theme_helpers.dart';
 /// Hosts optional Discogs connection, walkthrough replay, app preferences, and
 /// help links.
 class SettingsScreen extends ConsumerStatefulWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.startBackup = false});
+
+  /// Opens the backup choice on arrival (`/settings?backup=now`).
+  final bool startBackup;
 
   @override
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
@@ -161,7 +164,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                 },
               ),
             ),
-            const SettingsPreferences(),
+            SettingsPreferences(startBackup: widget.startBackup),
           ],
         ),
       ),
