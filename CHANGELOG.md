@@ -4,6 +4,9 @@ All notable Groovefolio changes are recorded here. Historical ticket IDs retain 
 
 ## Unreleased
 
+### CI
+- Gradle downloads (Kotlin, the Android plugin) are cached between CI runs, so checks stop failing when Maven Central rate-limits GitHub's runners.
+
 ### Toolchain
 - Flutter 3.50.3 (Dart 3.14.3), pinned in CI. Imports use `package:material_ui/material_ui.dart`, since `package:flutter/material.dart` is deprecated from Flutter 3.47.
 - Android builds use Gradle 9.5.0, the Android Gradle Plugin 9.3.1 and Kotlin 2.4.20, the versions Flutter 3.50.3 expects.
