@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:vinyl_app/theme/theme_helpers.dart';
 
 /// Shown instead of deleting while the swipe track is being played.

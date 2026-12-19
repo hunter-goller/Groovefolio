@@ -20,8 +20,10 @@ String? albumIdFromNotificationUri(Uri uri) {
   );
 }
 
-typedef NotificationMethodInvoker =
-    Future<bool?> Function(String method, Map<String, Object?> arguments);
+typedef NotificationMethodInvoker = Future<bool?> Function(
+  String method,
+  Map<String, Object?> arguments,
+);
 
 /// Displays an Android system notification after an automatic NFC play.
 ///
@@ -85,9 +87,8 @@ class AndroidNfcPlayNotificationService implements INfcPlayNotificationService {
 Future<bool> requestNfcPlayNotificationPermission() async {
   if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
   try {
-    return await const MethodChannel(
-          'app.groovefolio/nfc_notifications',
-        ).invokeMethod<bool>('requestNfcNotificationPermission') ??
+    return await const MethodChannel('app.groovefolio/nfc_notifications')
+            .invokeMethod<bool>('requestNfcNotificationPermission') ??
         false;
   } on Object {
     return false;

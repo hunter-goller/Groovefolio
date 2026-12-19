@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:vinyl_app/features/settings/widgets/collection_backup_tiles.dart';
 import 'package:vinyl_app/services/app_info_service.dart';
@@ -17,9 +17,8 @@ final supportEmailProvider = Provider<String?>((ref) {
     'GROOVEFOLIO_SUPPORT_EMAIL',
     defaultValue: 'support.groovefolio@gmail.com',
   );
-  return RegExp(
-        r'^[A-Za-z0-9._+%-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$',
-      ).hasMatch(email)
+  return RegExp(r'^[A-Za-z0-9._+%-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$')
+          .hasMatch(email)
       ? email
       : null;
 });

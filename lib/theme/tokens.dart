@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Groovefolio design tokens that are not represented directly by [ColorScheme]
 /// or [TextTheme].

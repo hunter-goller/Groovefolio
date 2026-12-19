@@ -40,9 +40,8 @@ class DiscogsAuthService {
         await _backendStore.delete('flow');
         return null;
       }
-      if (!RegExp(
-        r'^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$',
-      ).hasMatch(flow['transactionId'] as String)) {
+      if (!RegExp(r'^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$')
+          .hasMatch(flow['transactionId'] as String)) {
         throw const FormatException('Invalid flow');
       }
       return flow;

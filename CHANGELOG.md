@@ -9,6 +9,11 @@ All notable Groovefolio changes are recorded here. Historical ticket IDs retain 
 - Discover's favourite-artist lines wrap at large text sizes instead of being cut off.
 - A record you've just added always shows in Collection: a genre filter or search that would hide it is turned off (sorting is kept).
 
+### Toolchain
+- Flutter 3.50.3 (Dart 3.14.3), pinned in CI. Imports use `package:material_ui/material_ui.dart`, since `package:flutter/material.dart` is deprecated from Flutter 3.47.
+- Android builds use Gradle 9.5.0, the Android Gradle Plugin 9.3.1 and Kotlin 2.4.20, the versions Flutter 3.50.3 expects.
+- `drift` 2.35.4, `riverpod` 3.5.0 and `riverpod_generator` 4.0.10, needed for the newer analyzer.
+
 ### Drafts
 - Add record and Edit record keep what you've typed if Android closes the app in the background (for example while you pick a photo), it crashes, or you swipe it away. Next time, Collection offers “Pick up where you left off?”, and the form fills itself back in with a Discard option. Saving, or leaving the form normally, clears the draft.
 

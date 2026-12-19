@@ -244,9 +244,8 @@ class _Session {
       final pattern = RegExp(r'^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$');
       if (!pattern.hasMatch(token) ||
           (pending != null && !pattern.hasMatch(pending)) ||
-          !RegExp(
-            r'^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$',
-          ).hasMatch(id)) {
+          !RegExp(r'^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$')
+              .hasMatch(id)) {
         throw const FormatException('Invalid installation');
       }
       return _Session(

@@ -1,10 +1,10 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:vinyl_app/db/app_database.dart';
 import 'package:vinyl_app/features/albums/drafts/record_draft.dart';
 import 'package:vinyl_app/features/albums/drafts/record_draft_keeper.dart';
@@ -445,8 +445,7 @@ class _AddRecordScreenState extends ConsumerState<AddRecordScreen>
               );
             }
           }
-          artworkWarning =
-              'Record added, but its artwork could not be saved. You can add it again from Edit record.';
+          artworkWarning = 'Record added, but its artwork could not be saved. You can add it again from Edit record.';
         }
       }
 
