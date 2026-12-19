@@ -4,10 +4,15 @@ All notable Groovefolio changes are recorded here. Historical ticket IDs retain 
 
 ## Unreleased
 
+### Speed
+- Discover opens about twice as fast with a large collection: “Because you played…” now counts days played together through an index instead of comparing every record with every recent one (about 470 ms → 190 ms for 2,000 records and 20,000 plays in tests). The picks are the same.
+- Collection builds record rows only as they scroll into view, so a big collection doesn't rebuild thousands of rows when you sort, filter or log a play.
+
 ### Polish
 - Example text in empty fields is muted, and Add record's examples start with “e.g.”, so they no longer look like something already typed.
 - Discover's favourite-artist lines wrap at large text sizes instead of being cut off.
 - A record you've just added always shows in Collection: a genre filter or search that would hide it is turned off (sorting is kept).
+
 ### CI
 - Gradle downloads (Kotlin, the Android plugin) are cached between CI runs, so checks stop failing when Maven Central rate-limits GitHub's runners.
 
@@ -15,6 +20,7 @@ All notable Groovefolio changes are recorded here. Historical ticket IDs retain 
 - Flutter 3.50.3 (Dart 3.14.3), pinned in CI. Imports use `package:material_ui/material_ui.dart`, since `package:flutter/material.dart` is deprecated from Flutter 3.47.
 - Android builds use Gradle 9.5.0, the Android Gradle Plugin 9.3.1 and Kotlin 2.4.20, the versions Flutter 3.50.3 expects.
 - `drift` 2.35.4, `riverpod` 3.5.0 and `riverpod_generator` 4.0.10, needed for the newer analyzer.
+
 ### Problem reports
 - New **Settings → Report a problem** (APP-10). Groovefolio keeps a short log of errors on the phone, with links, email addresses and keys removed. You can add a note, see exactly what will be sent, and tap **Email support** to open your email app with the report filled in, addressed to support.groovefolio@gmail.com, or **Share another way** to send it as a text file through any app. Nothing is sent unless you share it, and you can clear the log.
 - After an unexpected error, the next launch asks once: “Something went wrong last time. Send a report?”

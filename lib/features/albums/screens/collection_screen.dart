@@ -248,6 +248,7 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
 class _CollectionAlbumTile extends ConsumerStatefulWidget {
   const _CollectionAlbumTile({
     required this.album,
+    super.key,
     required this.openSwipeAlbumId,
     this.guideExample = false,
   });
@@ -536,9 +537,82 @@ class _CollectionBody extends StatelessWidget {
       (sum, album) => sum + album.playCount,
     );
 
+    // Header rows (search, totals, sort and filter, section title), then
+    // one row per record, built only when scrolled into view: a big
+    // collection would otherwise rebuild thousands of rows on every change.
+    final header = <Widget>[
+      if (showSearch) ...[
+        _CollectionSearchField(
+          controller: searchController,
+          hasSearch: hasSearch,
+          onChanged: onSearchChanged,
+          onClear: onClearSearch,
+        ),
+        SizedBox(height: tokens.space12),
+      ],
+      if (albums.isNotEmpty || hasSearch || selectedGenre != null) ...[
+        _CollectionSummaryPills(
+          recordCount: albums.length,
+          totalPlays: totalPlays,
+        ),
+        SizedBox(height: tokens.space12),
+        _CollectionFilterControls(
+          selectedSort: filters.sort,
+          selectedGenre: selectedGenre,
+          onSortChanged: onSortChanged,
+          onGenrePressed: onGenreFilterPressed,
+        ),
+        SizedBox(height: tokens.space16),
+      ],
+      if (albums.isNotEmpty) ...[
+        SectionHeader(
+          title: _sectionTitle(filters.sort),
+          trailing: albums.length == 1
+              ? '1 record'
+              : '${albums.length} records',
+        ),
+      ],
+    ];
+    final footer = <Widget>[
+      if (albums.isEmpty)
+        if (selectedGenre != null)
+          EmptyState(
+            key: const Key('collection-no-genre-matches'),
+            icon: Icons.filter_alt_off_rounded,
+            title: 'No $selectedGenre records',
+            subtitle: 'Choose another genre to see more of your collection.',
+            ctaLabel: 'Choose another genre',
+            onCtaTap: onGenreFilterPressed,
+          )
+        else if (hasSearch)
+          EmptyState(
+            key: const Key('collection-no-matches'),
+            icon: Icons.search_off_rounded,
+            title: 'No matching records',
+            subtitle: 'Try a different title or artist, or clear your search.',
+            ctaLabel: 'Clear search',
+            onCtaTap: onClearSearch,
+          )
+        else
+          EmptyState(
+            key: const Key('collection-empty-state'),
+            ctaSpotlight: SpotlightId.addRecordEmpty,
+            icon: Icons.album_outlined,
+            title: 'Your collection is empty',
+            subtitle: 'Add your first record and Groovefolio will start building your listening history.',
+            ctaLabel: 'Add your first record',
+            onCtaTap: () => context.push(
+              GoRouterState.of(context).uri.queryParameters['onboarding'] ==
+                      'true'
+                  ? '${AppRoutes.addAlbum}?onboarding=true'
+                  : AppRoutes.addAlbum,
+            ),
+          ),
+    ];
+
     return RefreshIndicator(
       onRefresh: onRefresh,
-      child: ListView(
+      child: ListView.builder(
         key: const PageStorageKey<String>('collection-list'),
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(
@@ -547,84 +621,31 @@ class _CollectionBody extends StatelessWidget {
           tokens.space16,
           104,
         ),
-        children: [
-          if (showSearch) ...[
-            _CollectionSearchField(
-              controller: searchController,
-              hasSearch: hasSearch,
-              onChanged: onSearchChanged,
-              onClear: onClearSearch,
-            ),
-            SizedBox(height: tokens.space12),
-          ],
-          if (albums.isNotEmpty || hasSearch || selectedGenre != null) ...[
-            _CollectionSummaryPills(
-              recordCount: albums.length,
-              totalPlays: totalPlays,
-            ),
-            SizedBox(height: tokens.space12),
-            _CollectionFilterControls(
-              selectedSort: filters.sort,
-              selectedGenre: selectedGenre,
-              onSortChanged: onSortChanged,
-              onGenrePressed: onGenreFilterPressed,
-            ),
-            SizedBox(height: tokens.space16),
-          ],
-          if (albums.isNotEmpty) ...[
-            SectionHeader(
-              title: _sectionTitle(filters.sort),
-              trailing: albums.length == 1
-                  ? '1 record'
-                  : '${albums.length} records',
-            ),
-            for (var index = 0; index < albums.length; index++) ...[
-              _CollectionAlbumTile(
-                album: albums[index],
-                guideExample: index == 0,
-                openSwipeAlbumId: openSwipeAlbumId,
+        itemCount: header.length + albums.length + footer.length,
+        itemBuilder: (context, position) {
+          if (position < header.length) return header[position];
+          final index = position - header.length;
+          if (index >= albums.length) return footer[index - albums.length];
+          final album = albums[index];
+          final tile = _CollectionAlbumTile(
+            key: ValueKey(album.id),
+            album: album,
+            guideExample: index == 0,
+            openSwipeAlbumId: openSwipeAlbumId,
+          );
+          if (index == albums.length - 1) return tile;
+          return Column(
+            key: ValueKey('row-${album.id}'),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              tile,
+              Divider(
+                indent: 70,
+                color: tokens.textMuted.withValues(alpha: 0.14),
               ),
-              if (index != albums.length - 1)
-                Divider(
-                  indent: 70,
-                  color: tokens.textMuted.withValues(alpha: 0.14),
-                ),
             ],
-          ] else if (selectedGenre != null)
-            EmptyState(
-              key: const Key('collection-no-genre-matches'),
-              icon: Icons.filter_alt_off_rounded,
-              title: 'No $selectedGenre records',
-              subtitle: 'Choose another genre to see more of your collection.',
-              ctaLabel: 'Choose another genre',
-              onCtaTap: onGenreFilterPressed,
-            )
-          else if (hasSearch)
-            EmptyState(
-              key: const Key('collection-no-matches'),
-              icon: Icons.search_off_rounded,
-              title: 'No matching records',
-              subtitle:
-                  'Try a different title or artist, or clear your search.',
-              ctaLabel: 'Clear search',
-              onCtaTap: onClearSearch,
-            )
-          else
-            EmptyState(
-              key: const Key('collection-empty-state'),
-              ctaSpotlight: SpotlightId.addRecordEmpty,
-              icon: Icons.album_outlined,
-              title: 'Your collection is empty',
-              subtitle: 'Add your first record and Groovefolio will start building your listening history.',
-              ctaLabel: 'Add your first record',
-              onCtaTap: () => context.push(
-                GoRouterState.of(context).uri.queryParameters['onboarding'] ==
-                        'true'
-                    ? '${AppRoutes.addAlbum}?onboarding=true'
-                    : AppRoutes.addAlbum,
-              ),
-            ),
-        ],
+          );
+        },
       ),
     );
   }

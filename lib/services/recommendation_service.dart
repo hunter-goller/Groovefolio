@@ -875,13 +875,14 @@ class RecommendationService implements IRecommendationService {
     required int day,
   }) {
     const none = (picks: <AlbumRecommendation>[], seedTitle: null);
-    final daysByAlbum = <String, Set<DateTime>>{};
+    // Local calendar days as yyyymmdd numbers: cheaper to hash than DateTime.
+    final daysByAlbum = <String, Set<int>>{};
     for (final play in plays) {
       final local = DateTime.tryParse(play.playedAt)?.toLocal();
       if (local == null) continue;
       daysByAlbum
-          .putIfAbsent(play.albumId, () => <DateTime>{})
-          .add(DateTime(local.year, local.month, local.day));
+          .putIfAbsent(play.albumId, () => <int>{})
+          .add(local.year * 10000 + local.month * 100 + local.day);
     }
 
     final seeds =
@@ -895,6 +896,18 @@ class RecommendationService implements IRecommendationService {
         );
     if (seeds.isEmpty) return none;
 
+    // Which seeds were played on each day. Counting shared days through this
+    // index is one pass over a record's days, instead of intersecting its
+    // days with every seed's (slow with thousands of records).
+    final seedsByDay = <int, List<int>>{};
+    for (final (index, seed) in seeds.indexed) {
+      for (final day in daysByAlbum[seed.id] ?? const <int>{}) {
+        seedsByDay.putIfAbsent(day, () => <int>[]).add(index);
+      }
+    }
+    final sharedBySeed = List<int>.filled(seeds.length, 0);
+    final touched = <int>[];
+
     final ranked = <({AlbumRecommendation pick, Album seed, double share})>[];
     for (final album in albums) {
       final last = lastPlayedAt[album.id];
@@ -902,15 +915,24 @@ class RecommendationService implements IRecommendationService {
       final days = daysByAlbum[album.id];
       if (days == null || days.length < minSharedDays) continue;
 
+      for (final index in touched) {
+        sharedBySeed[index] = 0;
+      }
+      touched.clear();
+      for (final day in days) {
+        for (final index in seedsByDay[day] ?? const <int>[]) {
+          if (sharedBySeed[index]++ == 0) touched.add(index);
+        }
+      }
+      // Most shared days wins; on a tie, the most recently played seed
+      // (seeds are sorted newest first).
       Album? seed;
       var shared = 0;
-      for (final candidate in seeds) {
-        final together = days
-            .intersection(daysByAlbum[candidate.id] ?? const <DateTime>{})
-            .length;
-        if (together > shared) {
-          shared = together;
-          seed = candidate;
+      touched.sort();
+      for (final index in touched) {
+        if (sharedBySeed[index] > shared) {
+          shared = sharedBySeed[index];
+          seed = seeds[index];
         }
       }
       if (seed == null || shared < minSharedDays) continue;
