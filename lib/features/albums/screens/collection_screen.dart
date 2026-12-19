@@ -128,6 +128,18 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Keep the search box in step when the search is cleared elsewhere (for
+    // example after adding a record it would have hidden).
+    ref.listen(collectionFiltersProvider.select((f) => f.searchQuery), (
+      _,
+      query,
+    ) {
+      if (_searchController.text == query) return;
+      _searchController.text = query;
+      if (query.trim().isEmpty && _showSearch) {
+        setState(() => _showSearch = false);
+      }
+    });
     final albumsAsync = ref.watch(visibleCollectionProvider);
     final filters = ref.watch(collectionFiltersProvider);
     // Whole collection, so Log a play and Add record stay available while a
