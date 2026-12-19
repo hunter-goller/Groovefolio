@@ -64,4 +64,20 @@ void main() {
       matches(r'^2026-12-14 15:03:07 \(UTC[+-]\d\d:\d\d\)$'),
     );
   });
+
+  test('the email link carries the report as its body', () {
+    final uri = problemReportEmailUri('Line one\nSecond line & more');
+    expect(uri.toString(), startsWith('mailto:support.groovefolio@gmail.com?'));
+    // Spaces as %20, never "+", which some email apps show as-is.
+    expect(uri.toString(), isNot(contains('+')));
+    expect(uri.queryParameters['body'], 'Line one\nSecond line & more');
+    expect(uri.queryParameters['subject'], 'Groovefolio problem report');
+  });
+
+  test('a very long report is cut to fit in an email', () {
+    final uri = problemReportEmailUri('x' * (maxEmailReportLength + 500));
+    final body = uri.queryParameters['body']!;
+    expect(body.length, lessThan(maxEmailReportLength + 200));
+    expect(body, endsWith('to send the whole report.'));
+  });
 }

@@ -22,6 +22,8 @@ void main() {
   final now = DateTime(2026, 12, 14, 15);
   late ErrorLog log;
   late _FakeSharer sharer;
+  late List<Uri> emailed;
+  late bool emailOpens;
 
   setUp(() {
     log = ErrorLog(
@@ -29,6 +31,8 @@ void main() {
       now: () => DateTime(2026, 12, 14, 9),
     );
     sharer = _FakeSharer();
+    emailed = [];
+    emailOpens = true;
   });
 
   Future<void> pumpScreen(WidgetTester tester) async {
@@ -37,6 +41,10 @@ void main() {
         overrides: [
           errorLogProvider.overrideWithValue(log),
           problemReportSharerProvider.overrideWithValue(sharer),
+          problemReportEmailLauncherProvider.overrideWithValue((uri) async {
+            emailed.add(uri);
+            return emailOpens;
+          }),
           appBuildInfoProvider.overrideWithValue(
             const AsyncData(
               AppBuildInfo(
@@ -80,6 +88,40 @@ void main() {
     expect(report, contains('Bad state: boom'));
     expect(report, contains('Bad state: disk'));
     expect(find.text('Report ready. Thanks for sending it.'), findsOneWidget);
+  });
+
+  testWidgets('Email support opens a filled-in email to support', (
+    tester,
+  ) async {
+    log.record(ErrorKind.unexpected, 'widgets library', StateError('boom'));
+    await pumpScreen(tester);
+    await tester.enterText(find.byKey(const Key('report-note')), 'It froze');
+    await tester.tap(find.byKey(const Key('report-email')));
+    await tester.pumpAndSettle();
+
+    final uri = emailed.single;
+    expect(uri.scheme, 'mailto');
+    expect(uri.path, 'support.groovefolio@gmail.com');
+    expect(uri.queryParameters['subject'], 'Groovefolio problem report');
+    final body = uri.queryParameters['body']!;
+    expect(body, contains('It froze'));
+    expect(body, contains('Bad state: boom'));
+    expect(body, contains('Phone: samsung SM-S908U'));
+    expect(find.byType(SnackBar), findsNothing);
+    expect(sharer.shared, isEmpty);
+  });
+
+  testWidgets('without an email app it points to Share another way', (
+    tester,
+  ) async {
+    emailOpens = false;
+    await pumpScreen(tester);
+    await tester.tap(find.byKey(const Key('report-email')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('No email app found. Use Share another way instead.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the preview is exactly what gets shared', (tester) async {
@@ -134,7 +176,11 @@ void main() {
     log.record(ErrorKind.unexpected, 'widgets library', StateError('boom'));
     await pumpScreen(tester);
 
-    await tester.ensureVisible(find.byKey(const Key('report-clear')));
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('report-clear')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.byKey(const Key('report-clear')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel'));

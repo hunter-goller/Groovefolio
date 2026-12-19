@@ -9,7 +9,7 @@ All notable Groovefolio changes are recorded here. Historical ticket IDs retain 
 - Android builds use Gradle 9.5.0, the Android Gradle Plugin 9.3.1 and Kotlin 2.4.20, the versions Flutter 3.50.3 expects.
 - `drift` 2.35.4, `riverpod` 3.5.0 and `riverpod_generator` 4.0.10, needed for the newer analyzer.
 ### Problem reports
-- New **Settings → Report a problem** (APP-10). Groovefolio keeps a short log of errors on the phone, with links, email addresses and keys removed. You can add a note, see exactly what will be sent, and share the report through any app (email, Messages, Drive…). Nothing is sent unless you share it, and you can clear the log.
+- New **Settings → Report a problem** (APP-10). Groovefolio keeps a short log of errors on the phone, with links, email addresses and keys removed. You can add a note, see exactly what will be sent, and tap **Email support** to open your email app with the report filled in, addressed to support.groovefolio@gmail.com, or **Share another way** to send it as a text file through any app. Nothing is sent unless you share it, and you can clear the log.
 - After an unexpected error, the next launch asks once: “Something went wrong last time. Send a report?”
 
 ### Drafts

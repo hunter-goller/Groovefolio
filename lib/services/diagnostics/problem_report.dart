@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:vinyl_app/services/diagnostics/error_log.dart';
 
 /// Builds the plain-text report a tester can share. It holds exactly what the
@@ -62,6 +63,37 @@ String formatReportTime(DateTime time) {
       '${two(local.hour)}:${two(local.minute)}:${two(local.second)} '
       '(UTC$sign${two(minutes ~/ 60)}:${two(minutes % 60)})';
 }
+
+/// Where Email support sends reports.
+const supportEmail = 'support.groovefolio@gmail.com';
+
+/// Email apps cope with long bodies, but the Android intent that carries the
+/// link has a size limit. Longer reports are cut; Share sends the whole file.
+const maxEmailReportLength = 30000;
+
+/// A `mailto:` link that opens the user's email app addressed to support,
+/// with the report as the message body so it can be read without opening an
+/// attachment. Nothing is sent until the user taps Send there.
+Uri problemReportEmailUri(String report) {
+  final body = report.length <= maxEmailReportLength
+      ? report
+      : '${report.substring(0, maxEmailReportLength)}\n\n'
+            '… Cut short to fit in an email. Use “Share another way” to send '
+            'the whole report.';
+  // Encoded by hand: Uri's query encoding turns spaces into "+", which some
+  // email apps show as-is.
+  return Uri.parse(
+    'mailto:$supportEmail'
+    '?subject=${Uri.encodeComponent('Groovefolio problem report')}'
+    '&body=${Uri.encodeComponent(body)}',
+  );
+}
+
+/// Opens a link in another app; false if no app could open it.
+final problemReportEmailLauncherProvider = Provider<Future<bool> Function(Uri)>(
+  (ref) =>
+      (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
+);
 
 /// Hands a report to an app the user picks.
 abstract interface class ProblemReportSharer {

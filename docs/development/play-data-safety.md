@@ -77,8 +77,9 @@ tables above. Play asks once per data type, not once per source.
 ### Sent only when the user shares a problem report (optional)
 
 **Settings → Report a problem** builds a text report the user can read in
-full and then share through Android's share sheet to an app they pick
-(usually email to the developer). Nothing is sent automatically, and there is
+full and then send: **Email support** opens their email app addressed to
+support.groovefolio@gmail.com with the report as the message, and **Share
+another way** shares it as a text file to an app they pick. Nothing is sent automatically, and there is
 no crash-reporting SDK. The report holds the error log kept on the phone
 (error text with links, email addresses and keys removed, stack traces, the
 screen that was open), the user's own note, the app version, and the phone's

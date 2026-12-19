@@ -56,6 +56,26 @@ class _ReportProblemScreenState extends ConsumerState<ReportProblemScreen> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<void> _email() async {
+    if (_sharing) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _sharing = true);
+    var opened = false;
+    try {
+      opened = await ref.read(problemReportEmailLauncherProvider)(
+        problemReportEmailUri(_report()),
+      );
+    } on Object catch (error) {
+      // Not logged: a failing share would only add to the report it's for.
+      debugPrint('[Groovefolio] email report failed: $error');
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
+    if (!opened) {
+      _show('No email app found. Use Share another way instead.');
+    }
+  }
+
   Future<void> _share() async {
     if (_sharing) return;
     FocusScope.of(context).unfocus();
@@ -158,16 +178,26 @@ class _ReportProblemScreenState extends ConsumerState<ReportProblemScreen> {
                 ),
                 SizedBox(height: tokens.space8),
                 FilledButton.icon(
+                  key: const Key('report-email'),
+                  onPressed: _sharing ? null : _email,
+                  icon: const Icon(Icons.email_outlined),
+                  label: const Text('Email support'),
+                ),
+                SizedBox(height: tokens.space8),
+                OutlinedButton.icon(
                   key: const Key('report-share'),
                   onPressed: _sharing ? null : _share,
                   icon: const Icon(Icons.share_outlined),
-                  label: const Text('Share report'),
+                  label: const Text('Share another way'),
                 ),
                 SizedBox(height: tokens.space8),
                 Text(
-                  'Pick email, Messages, Drive or any app. The report includes '
-                  'the app version, phone model and Android version. Links, '
-                  'email addresses and keys are removed from error text.',
+                  'Email support opens your email app addressed to '
+                  '$supportEmail with the report filled in. Nothing is sent '
+                  'until you tap Send. Share another way sends it as a text '
+                  'file through any app. The report includes the app version, '
+                  'phone model and Android version. Links, email addresses and '
+                  'keys are removed from error text.',
                   style: textTheme.bodySmall?.copyWith(color: tokens.textMuted),
                 ),
                 SizedBox(height: tokens.space16),
