@@ -23,6 +23,19 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          # Every tag, to compare with the previous release.
+          fetch-depth: 0
+
+      - name: Version code is higher than the last release
+        shell: bash
+        run: |
+          previous="$(git tag --list 'v*' --sort=-v:refname | grep -vxF "$GITHUB_REF_NAME" | head -1 || true)"
+          if [[ -z "$previous" ]]; then
+            echo "No earlier release tag; nothing to compare with."
+          else
+            tool/check_version.sh --release "$previous"
+          fi
 
       - name: Read and check the app version
         id: read

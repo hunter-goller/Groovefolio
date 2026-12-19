@@ -10,9 +10,9 @@ The project expects CI to catch formatting/analyzer/test/build problems that may
 
 | When | Workflow | What it does | Time |
 |---|---|---|---|
-| Every pull request | `ci.yml` (check **Flutter CI**) | Format, analyze, tests, Drift schema check; NFC Kotlin tests only if the PR changes `android/` or the package files | ~4 min (~8 with Kotlin tests) |
+| Every pull request | `ci.yml` (check **Flutter CI**) | Version code check, format, analyze, tests, Drift schema check; NFC Kotlin tests only if the PR changes `android/` or the package files | ~4 min (~8 with Kotlin tests) |
 | Every merge to `main`, or **Run workflow** | `ci.yml` | All of the above, plus the debug APK and the release App Bundle check | ~11 min |
-| A pushed `v*` tag, or **Run workflow** | `release.yml` (**Release check**) | Checks the tag matches `pubspec.yaml`, runs the full `ci.yml`, and writes the steps to build the upload | ~12 min |
+| A pushed `v*` tag, or **Run workflow** | `release.yml` (**Release check**) | Checks the tag matches `pubspec.yaml` and the version code is higher than the last `v*` tag's, runs the full `ci.yml`, and writes the steps to build the upload | ~12 min |
 
 PRs skip the two app builds because they take most of CI's time. A PR that
 changes `android/`, `pubspec.yaml` or `pubspec.lock` also runs the NFC Kotlin
@@ -42,12 +42,18 @@ way, rerun it.
    ```
 
 3. Wait for **Release check** on the Actions tab. It fails if the tag doesn't
-   match `pubspec.yaml`. When it passes, its summary lists the commands to build
+   match `pubspec.yaml`, or if the version code isn't higher than the previous
+   release tag's (Google Play rejects a version code it has already seen).
+   When it passes, its summary lists the commands to build
    the signed upload on your computer, as in
    [Android upload signing](../development/android-release-signing.md).
 
 The upload key never goes to GitHub: CI only ever signs with a throwaway key to
 prove the bundle builds and signs. Nothing is published automatically.
+
+Both checks use `tool/check_version.sh`. On a pull request it only stops the
+version code going down, or a version name change without a new code; run
+`tool/check_version.sh origin/main` to check locally.
 
 ## Local pre-push verification
 
