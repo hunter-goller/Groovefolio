@@ -271,6 +271,8 @@ class _TasteProfileCard extends StatelessWidget {
                       label: Text(
                         '${genre.genre.name} · ${genre.playCount} '
                         '${genre.playCount == 1 ? 'play' : 'plays'}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                       visualDensity: VisualDensity.compact,
                     ),
@@ -297,6 +299,8 @@ class _TasteProfileCard extends StatelessWidget {
                       label: Text(
                         '${genre.genre.name} · ${genre.playCount} '
                         '${genre.playCount == 1 ? 'play' : 'plays'}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                       visualDensity: VisualDensity.compact,
                     ),
@@ -317,10 +321,9 @@ class _TasteProfileCard extends StatelessWidget {
                 runSpacing: tokens.space8,
                 children: [
                   for (final artist in profile.topArtists.take(3))
-                    Chip(
-                      avatar: const Icon(Icons.person_outline_rounded),
-                      label: Text(_artistTasteLabel(artist)),
-                      visualDensity: VisualDensity.compact,
+                    _SignalPill(
+                      icon: Icons.person_outline_rounded,
+                      label: _artistTasteLabel(artist),
                     ),
                 ],
               ),
@@ -349,6 +352,37 @@ class _TasteProfileCard extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Like a chip, but its text wraps onto more lines instead of being cut off
+/// (a Chip keeps one line's height, which hides long labels at large text).
+class _SignalPill extends StatelessWidget {
+  const _SignalPill({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: tokens.textMuted.withValues(alpha: 0.32)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 18, color: context.theme.colorScheme.primary),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(label, style: context.theme.textTheme.labelLarge),
+          ),
+        ],
       ),
     );
   }

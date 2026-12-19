@@ -158,6 +158,24 @@ class _AddRecordScreenState extends ConsumerState<AddRecordScreen>
     super.dispose();
   }
 
+  /// Turns off the Collection genre filter or search if it would hide the
+  /// record just added, so the person sees it when they get back. Sorting
+  /// is kept.
+  void _showInCollection(String title, String artist, List<String> genres) {
+    final filters = ref.read(collectionFiltersProvider.notifier);
+    final current = ref.read(collectionFiltersProvider);
+    final genre = current.genre?.toLowerCase();
+    if (genre != null && !genres.any((g) => g.trim().toLowerCase() == genre)) {
+      filters.setGenre(null);
+    }
+    final query = current.normalizedSearchQuery.toLowerCase();
+    if (query.isNotEmpty &&
+        !title.toLowerCase().contains(query) &&
+        !artist.toLowerCase().contains(query)) {
+      filters.setSearchQuery('');
+    }
+  }
+
   Future<void> _pickArtwork() async {
     try {
       final picked = await ImagePicker().pickImage(
@@ -431,6 +449,11 @@ class _AddRecordScreenState extends ConsumerState<AddRecordScreen>
         }
       }
 
+      _showInCollection(
+        _titleController.text,
+        _artistController.text,
+        _selectedGenres,
+      );
       ref.invalidate(albumsProvider);
       ref.invalidate(albumProvider(createdAlbum.id));
       ref.invalidate(albumDetailProvider(createdAlbum.id));
@@ -564,7 +587,7 @@ class _AddRecordScreenState extends ConsumerState<AddRecordScreen>
                                 key: const Key('add-record-title'),
                                 label: 'TITLE *',
                                 controller: _titleController,
-                                hint: 'Blue Train',
+                                hint: 'e.g. Blue Train',
                                 enabled: !isSaving,
                                 textInputAction: TextInputAction.next,
                                 validator: _requiredValidator('Title'),
@@ -581,7 +604,7 @@ class _AddRecordScreenState extends ConsumerState<AddRecordScreen>
                                 key: const Key('add-record-artist'),
                                 label: 'ARTIST *',
                                 controller: _artistController,
-                                hint: 'John Coltrane',
+                                hint: 'e.g. John Coltrane',
                                 enabled: !isSaving,
                                 textInputAction: TextInputAction.next,
                                 validator: _requiredValidator('Artist'),
@@ -617,7 +640,7 @@ class _AddRecordScreenState extends ConsumerState<AddRecordScreen>
                         key: const Key('add-record-year'),
                         label: 'YEAR',
                         controller: _yearController,
-                        hint: '1957',
+                        hint: 'e.g. 1957',
                         enabled: !isSaving,
                         keyboardType: TextInputType.number,
                         textInputAction: TextInputAction.next,
@@ -630,7 +653,7 @@ class _AddRecordScreenState extends ConsumerState<AddRecordScreen>
                         key: const Key('add-record-label'),
                         label: 'LABEL',
                         controller: _labelController,
-                        hint: 'Blue Note',
+                        hint: 'e.g. Blue Note',
                         enabled: !isSaving,
                         textInputAction: TextInputAction.done,
                       ),
