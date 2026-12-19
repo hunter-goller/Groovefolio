@@ -28,9 +28,7 @@ class BottomNavBar extends ConsumerWidget {
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return context.theme.textTheme.labelMedium?.copyWith(
-            color: selected
-                ? context.theme.colorScheme.primary
-                : tokens.textMuted,
+            color: selected ? tokens.accentText : tokens.textMuted,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
           );
         }),

@@ -4,6 +4,12 @@ All notable Groovefolio changes are recorded here. Historical ticket IDs retain 
 
 ## Unreleased
 
+### Accessibility
+- Orange text is easier to read in light mode. Text buttons (Save, Browse all, Share another way), the selected Stats range, ranking numbers and the selected tab label use a deeper orange, because the brand orange was below the 4.5:1 contrast that small text needs. Orange fills, borders and icons are unchanged.
+- Genre pill text is darker in light mode, so it is readable at its small size.
+- On Add and Edit record, the removable genre pills and **Add genre** have a 48 dp touch area, which Android recommends for anything tappable. Screen readers now announce a pill as "Remove Jazz" rather than just "Jazz".
+- A new test runs Flutter's accessibility checks (touch-target size, labels, text contrast) on every main screen in light and dark mode.
+
 ### Polish
 - Example text in empty fields is muted, and Add record's examples start with “e.g.”, so they no longer look like something already typed.
 - Discover's favourite-artist lines wrap at large text sizes instead of being cut off.

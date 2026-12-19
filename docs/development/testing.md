@@ -56,6 +56,7 @@ On PowerShell, use `.\gradlew.bat` with the same arguments. CI also builds debug
 - Stats use a fixed clock and explicit local-calendar boundaries.
 - NFC handles overlapping deliveries, persistence failure, expired/repeated Undo, and notification taps without inserting extra plays.
 - OAuth handles cancellation, mismatched callbacks, secure-store failures, and identity lookup errors; imports distinguish per-item warnings from systemic failures after partial success.
+- `test/accessibility/screens_accessibility_test.dart` opens each main screen in light and dark mode and runs Flutter's accessibility checks: tap targets at least 48 dp, tappable things labelled, and text contrast at least 4.5:1. It does not cover dialogs, sheets, the camera scanner or the walk-through. For small accent-coloured text, use `tokens.accentText`, not `AppThemeTokens.accent`: the brand orange is too light to read as text on the light background, but is fine for fills, borders and icons.
 
 Override providers and inject deterministic dependencies. Avoid live credentials or real network calls in app CI. Use actual SQLite when the assertion concerns SQL or rollback.
 

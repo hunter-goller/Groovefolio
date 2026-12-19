@@ -13,6 +13,7 @@ class AppThemeTokens extends ThemeExtension<AppThemeTokens> {
     required this.surfaceElevated,
     required this.text,
     required this.textMuted,
+    required this.accentText,
     this.space4 = 4,
     this.space8 = 8,
     this.space12 = 12,
@@ -33,6 +34,7 @@ class AppThemeTokens extends ThemeExtension<AppThemeTokens> {
     surfaceElevated: Color(0xFFF0EAE4),
     text: Color(0xFF211F1D),
     textMuted: Color(0xFF6F6861),
+    accentText: Color(0xFFA14A20),
   );
 
   static const AppThemeTokens dark = AppThemeTokens(
@@ -41,6 +43,7 @@ class AppThemeTokens extends ThemeExtension<AppThemeTokens> {
     surfaceElevated: Color(0xFF26211E),
     text: Color(0xFFF5F1ED),
     textMuted: Color(0xFFB8AEA5),
+    accentText: Color(0xFFD8723F),
   );
 
   final Color background;
@@ -48,6 +51,12 @@ class AppThemeTokens extends ThemeExtension<AppThemeTokens> {
   final Color surfaceElevated;
   final Color text;
   final Color textMuted;
+
+  /// [accent] for small text and text buttons. The brand orange is too light
+  /// to read as text on the light background (3.4:1, below the 4.5:1 that
+  /// WCAG asks for), so light mode uses a deeper shade and dark mode a
+  /// slightly brighter one. Fills, icons and borders keep [accent].
+  final Color accentText;
 
   final double space4;
   final double space8;
@@ -68,6 +77,7 @@ class AppThemeTokens extends ThemeExtension<AppThemeTokens> {
     Color? surfaceElevated,
     Color? text,
     Color? textMuted,
+    Color? accentText,
     double? space4,
     double? space8,
     double? space12,
@@ -85,6 +95,7 @@ class AppThemeTokens extends ThemeExtension<AppThemeTokens> {
       surfaceElevated: surfaceElevated ?? this.surfaceElevated,
       text: text ?? this.text,
       textMuted: textMuted ?? this.textMuted,
+      accentText: accentText ?? this.accentText,
       space4: space4 ?? this.space4,
       space8: space8 ?? this.space8,
       space12: space12 ?? this.space12,
@@ -112,6 +123,7 @@ class AppThemeTokens extends ThemeExtension<AppThemeTokens> {
       surfaceElevated: Color.lerp(surfaceElevated, other.surfaceElevated, t)!,
       text: Color.lerp(text, other.text, t)!,
       textMuted: Color.lerp(textMuted, other.textMuted, t)!,
+      accentText: Color.lerp(accentText, other.accentText, t)!,
       space4: lerpDouble(space4, other.space4),
       space8: lerpDouble(space8, other.space8),
       space12: lerpDouble(space12, other.space12),

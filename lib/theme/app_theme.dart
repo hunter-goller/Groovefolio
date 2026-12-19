@@ -77,6 +77,14 @@ abstract final class AppTheme {
           ),
         ),
       ),
+      // Text-only buttons use the readable accent shade; filled ones keep
+      // the brand orange behind black text.
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: tokens.accentText),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(foregroundColor: tokens.accentText),
+      ),
       chipTheme: base.chipTheme.copyWith(
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(tokens.radiusXLarge),

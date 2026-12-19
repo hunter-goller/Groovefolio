@@ -41,7 +41,8 @@ class GenreChip extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final foreground = isDark
         ? Color.lerp(baseColor, Colors.white, 0.16)!
-        : Color.lerp(baseColor, Colors.black, 0.28)!;
+        // Dark enough to read at this size on every light surface (4.5:1).
+        : Color.lerp(baseColor, Colors.black, 0.5)!;
     final borderRadius = BorderRadius.circular(10);
 
     final chip = ConstrainedBox(
@@ -83,14 +84,38 @@ class GenreChip extends StatelessWidget {
       ),
     );
 
-    return Material(
-      color: Colors.transparent,
-      elevation: 0,
-      borderRadius: borderRadius,
-      clipBehavior: Clip.antiAlias,
-      child: removable
-          ? InkWell(onTap: onRemove, borderRadius: borderRadius, child: chip)
-          : chip,
+    if (!removable) {
+      return chip;
+    }
+
+    // The pill stays small, but the area around it that removes it is 48 dp
+    // square at least, which Android asks of anything tappable. Screen
+    // readers hear one "Remove …" button instead of a bare genre name.
+    return Semantics(
+      button: true,
+      label: 'Remove $genre',
+      onTap: onRemove,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onRemove,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          child: Center(
+            widthFactor: 1,
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: borderRadius,
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: onRemove,
+                borderRadius: borderRadius,
+                child: chip,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
