@@ -4,7 +4,12 @@ Settings → **Data** has two actions. Both stay on the device unless the user c
 
 ## Back up collection
 
-Creates one `.zip` file and opens Android's system **Save** dialog (Storage Access Framework), so the user picks the destination: Downloads, Google Drive or any other installed document provider. No storage permission is needed. The suggested name is `groovefolio-backup-YYYY-MM-DD.zip`.
+Creates one `.zip` file and asks where it should go:
+
+- **Share** opens Android's share sheet (Google Drive, email, Quick Share or any other app). This is the safest choice, because the copy is kept off the phone.
+- **Save to this phone** opens Android's system **Save** dialog (Storage Access Framework). That dialog only lists apps that offer it, which is often just Downloads.
+
+No storage permission is needed. The suggested name is `groovefolio-backup-YYYY-MM-DD.zip`.
 
 ## Backup reminder
 
