@@ -347,7 +347,6 @@ void main() {
     final service = NfcService(platform, repository);
     final deleted = <String>[];
     final logging = NfcPlayLoggingService(
-      nfcService: service,
       playLogger: _RecordingPlayLogger(),
       deletePlay: (id) async {
         deleted.add(id);

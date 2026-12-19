@@ -3,20 +3,17 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vinyl_app/db/app_database.dart';
 import 'package:vinyl_app/services/nfc/nfc_play_logging_service.dart';
-import 'package:vinyl_app/services/nfc/nfc_service.dart';
 import 'package:vinyl_app/types/side_played.dart';
 
 void main() {
-  test('logs a resolved NFC scan as one full-side play', () async {
-    final nfc = _FakeNfcScanner('album-1');
+  test('logs a tag tap as one full-side play', () async {
     final logger = _FakePlayLogger();
     final service = NfcPlayLoggingService(
-      nfcService: nfc,
       playLogger: logger,
       now: () => DateTime.utc(2026, 9, 6, 16, 0),
     );
 
-    final result = await service.logNextScan();
+    final result = await service.logResolvedAlbum('album-1');
 
     expect(result.suppressed, isFalse);
     expect(result.albumId, 'album-1');
@@ -26,22 +23,20 @@ void main() {
   });
 
   test('suppresses a duplicate NFC scan inside the cooldown window', () async {
-    final nfc = _FakeNfcScanner('album-1');
     final logger = _FakePlayLogger();
     var now = DateTime.utc(2026, 9, 6, 16, 0);
     var elapsed = Duration.zero;
     final service = NfcPlayLoggingService(
-      nfcService: nfc,
       playLogger: logger,
       now: () => now,
       elapsed: () => elapsed,
       duplicateWindow: const Duration(seconds: 5),
     );
 
-    await service.logNextScan();
+    await service.logResolvedAlbum('album-1');
     now = now.add(const Duration(seconds: 2));
     elapsed += const Duration(seconds: 2);
-    final result = await service.logNextScan();
+    final result = await service.logResolvedAlbum('album-1');
 
     expect(result.suppressed, isTrue);
     expect(result.albumId, 'album-1');
@@ -49,58 +44,52 @@ void main() {
   });
 
   test('allows a later NFC scan after the cooldown window', () async {
-    final nfc = _FakeNfcScanner('album-1');
     final logger = _FakePlayLogger();
     var now = DateTime.utc(2026, 9, 6, 16, 0);
     var elapsed = Duration.zero;
     final service = NfcPlayLoggingService(
-      nfcService: nfc,
       playLogger: logger,
       now: () => now,
       elapsed: () => elapsed,
     );
 
-    await service.logNextScan();
+    await service.logResolvedAlbum('album-1');
     now = now.add(const Duration(seconds: 6));
     elapsed += const Duration(seconds: 6);
-    final result = await service.logNextScan();
+    final result = await service.logResolvedAlbum('album-1');
 
     expect(result.suppressed, isFalse);
     expect(logger.calls, 2);
   });
 
   test('wall-clock changes do not bypass the duplicate guard', () async {
-    final nfc = _FakeNfcScanner('album-1');
     final logger = _FakePlayLogger();
     var now = DateTime.utc(2026, 9, 6, 16);
     var elapsed = Duration.zero;
     final service = NfcPlayLoggingService(
-      nfcService: nfc,
       playLogger: logger,
       now: () => now,
       elapsed: () => elapsed,
     );
 
-    await service.logNextScan();
+    await service.logResolvedAlbum('album-1');
     now = now.add(const Duration(days: 1));
     elapsed += const Duration(seconds: 2);
-    final result = await service.logNextScan();
+    final result = await service.logResolvedAlbum('album-1');
 
     expect(result.suppressed, isTrue);
     expect(logger.calls, 1);
   });
 
   test('different albums are not treated as duplicates', () async {
-    final nfc = _SequenceNfcScanner(['album-1', 'album-2']);
     final logger = _FakePlayLogger();
     final service = NfcPlayLoggingService(
-      nfcService: nfc,
       playLogger: logger,
       now: () => DateTime.utc(2026, 9, 6, 16, 0),
     );
 
-    final first = await service.logNextScan();
-    final second = await service.logNextScan();
+    final first = await service.logResolvedAlbum('album-1');
+    final second = await service.logResolvedAlbum('album-2');
 
     expect(first.suppressed, isFalse);
     expect(second.suppressed, isFalse);
@@ -110,10 +99,8 @@ void main() {
   test(
     'suppresses an overlapping callback while the first write is pending',
     () async {
-      final nfc = _FakeNfcScanner('album-1');
       final logger = _CompletingPlayLogger();
       final service = NfcPlayLoggingService(
-        nfcService: nfc,
         playLogger: logger,
         now: () => DateTime.utc(2026, 9, 6, 16),
       );
@@ -130,10 +117,8 @@ void main() {
   );
 
   test('a failed write does not block an immediate retry', () async {
-    final nfc = _FakeNfcScanner('album-1');
     final logger = _FailingOncePlayLogger();
     final service = NfcPlayLoggingService(
-      nfcService: nfc,
       playLogger: logger,
       now: () => DateTime.utc(2026, 9, 6, 16),
     );
@@ -154,7 +139,6 @@ void main() {
       deleted = [];
       elapsed = Duration.zero;
       service = NfcPlayLoggingService(
-        nfcService: _FakeNfcScanner('album-1'),
         playLogger: _FakePlayLogger(),
         elapsed: () => elapsed,
         deletePlay: (id) async {
@@ -183,10 +167,7 @@ void main() {
     });
 
     test('does nothing without a way to delete plays', () async {
-      final plain = NfcPlayLoggingService(
-        nfcService: _FakeNfcScanner('album-1'),
-        playLogger: _FakePlayLogger(),
-      );
+      final plain = NfcPlayLoggingService(playLogger: _FakePlayLogger());
       await plain.logResolvedAlbum('album-1');
       expect(await plain.removeRecentTap('album-1'), isFalse);
     });
@@ -212,33 +193,6 @@ class _FakePlayLogger implements INfcPlayLogger {
       sidePlayed: side,
       createdAt: playedAt.toUtc().toIso8601String(),
     );
-  }
-}
-
-class _FakeNfcScanner implements INfcAlbumScanner {
-  _FakeNfcScanner(this.albumId);
-
-  final String albumId;
-
-  @override
-  Stream<String> startScan({
-    Duration timeout = const Duration(seconds: 20),
-  }) async* {
-    yield albumId;
-  }
-}
-
-class _SequenceNfcScanner implements INfcAlbumScanner {
-  _SequenceNfcScanner(this.albumIds);
-
-  final List<String> albumIds;
-  int index = 0;
-
-  @override
-  Stream<String> startScan({
-    Duration timeout = const Duration(seconds: 20),
-  }) async* {
-    yield albumIds[index++];
   }
 }
 

@@ -27,10 +27,19 @@ void main() {
         now: () => DateTime(2026, 8, 15),
       );
 
-      final summary = await service.getCollectionSummary(year: 2026);
-      final ranked = await service.getMostPlayedAlbums(5, year: 2026);
-      final artists = await service.getMostPlayedArtists(year: 2026);
-      final breakdown = await service.getGenreBreakdown(year: 2026);
+      final summary = (await service.loadSnapshot()).collectionSummary(
+        year: 2026,
+      );
+      final ranked = (await service.loadSnapshot()).mostPlayedAlbums(
+        5,
+        year: 2026,
+      );
+      final artists = (await service.loadSnapshot()).mostPlayedArtists(
+        year: 2026,
+      );
+      final breakdown = (await service.loadSnapshot()).genreBreakdown(
+        year: 2026,
+      );
 
       expect(summary.totalAlbums, 1);
       expect(summary.playedAlbums, 1);
@@ -51,7 +60,7 @@ void main() {
       genreRepository: _Genres(const {}),
     );
 
-    final first = await service.getFirstVinyl();
+    final first = (await service.loadSnapshot()).firstVinyl();
 
     expect(first?.id, 'first');
     expect(first?.title, 'First Vinyl');

@@ -48,7 +48,6 @@ class PlayLoggingNfcAdapter implements INfcPlayLogger {
 /// it is a duplicate-event guard, not a persistent play-history rule.
 class NfcPlayLoggingService {
   NfcPlayLoggingService({
-    required this._nfcService,
     required this._playLogger,
     DateTime Function()? now,
     Duration Function()? elapsed,
@@ -61,7 +60,6 @@ class NfcPlayLoggingService {
 
   static Duration _monotonicElapsed() => _monotonicClock.elapsed;
 
-  final INfcAlbumScanner _nfcService;
   final INfcPlayLogger _playLogger;
   final DateTime Function() _now;
   final Duration Function() _elapsed;
@@ -90,17 +88,6 @@ class NfcPlayLoggingService {
     if (age.isNegative || age > within) return false;
     _recentPlays.remove(normalizedAlbumId);
     return await delete(recent.playId) > 0;
-  }
-
-  /// Waits for one NFC scan, resolves it to an album, and logs one play using
-  /// [side] (full album by default). A duplicate scan within [duplicateWindow]
-  /// is acknowledged without creating another play row.
-  Future<NfcPlayLogResult> logNextScan({
-    DateTime? playedAt,
-    SidePlayed side = SidePlayed.full,
-  }) async {
-    final albumId = await _nfcService.startScan().single;
-    return logResolvedAlbum(albumId, playedAt: playedAt, side: side);
   }
 
   /// Logs a play for an album already resolved from an NFC URI/intent.
@@ -150,15 +137,10 @@ class NfcPlayLoggingService {
       rethrow;
     }
   }
-
-  /// Clears the in-memory duplicate guard. Useful after an explicit user
-  /// action or when a new app session wants a clean scan window.
-  void resetDuplicateGuard() => _lastLoggedAt.clear();
 }
 
 final nfcPlayLoggingServiceProvider = Provider<NfcPlayLoggingService>((ref) {
   return NfcPlayLoggingService(
-    nfcService: ref.watch(nfcServiceProvider),
     playLogger: PlayLoggingNfcAdapter(ref.watch(playLoggingServiceProvider)),
     deletePlay: (playId) => ref.read(playRepositoryProvider).deleteById(playId),
   );
