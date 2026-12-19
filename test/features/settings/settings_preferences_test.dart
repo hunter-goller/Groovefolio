@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:vinyl_app/features/settings/widgets/settings_preferences.dart';
 import 'package:vinyl_app/services/app_info_service.dart';
 import 'package:vinyl_app/theme/theme_preference_store.dart';

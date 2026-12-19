@@ -1,10 +1,12 @@
 import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vinyl_app/services/backend/backend_transport.dart';
 import 'package:vinyl_app/services/backend/installation_session.dart';
 import 'package:vinyl_app/services/discogs/discogs_api_client.dart';
 import 'package:vinyl_app/services/discogs/discogs_auth_service.dart';
 import 'package:vinyl_app/services/discogs/discogs_models.dart';
+
 import '../backend/backend_test_support.dart';
 
 void main() {

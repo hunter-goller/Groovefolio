@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:vinyl_app/features/onboarding/tracks/spotlight/spotlight_target.dart';
 import 'package:vinyl_app/services/discogs/discogs_models.dart';
@@ -76,8 +76,7 @@ class DiscogsConnectionCard extends StatelessWidget {
             if (!configured)
               const _MessagePanel(
                 icon: Icons.key_off_outlined,
-                message:
-                    'Discogs is unavailable in this build. You can still add records manually.',
+                message: 'Discogs is unavailable in this build. You can still add records manually.',
               )
             else if (authorization.status ==
                 DiscogsAuthorizationStatus.completing)
@@ -114,8 +113,7 @@ class DiscogsConnectionCard extends StatelessWidget {
                 error: (error, stackTrace) => AppErrorState.inline(
                   key: const Key('discogs-identity-error-state'),
                   title: 'Couldn’t verify your Discogs connection',
-                  message:
-                      'Check your connection and retry. You can keep using your local collection.',
+                  message: 'Check your connection and retry. You can keep using your local collection.',
                   error: error,
                   stackTrace: stackTrace,
                   operation: 'verify Discogs connection',
@@ -246,8 +244,7 @@ class _ConnectionBody extends StatelessWidget {
         children: [
           const _MessagePanel(
             icon: Icons.open_in_browser_rounded,
-            message:
-                'Finish authorization in your browser. Your connection will update when you return.',
+            message: 'Finish authorization in your browser. Your connection will update when you return.',
           ),
           SizedBox(height: tokens.space12),
           FilledButton(

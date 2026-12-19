@@ -374,9 +374,8 @@ class CollectionBackupService {
             ),
         ],
         artwork: artwork,
-        exportedAt: DateTime.tryParse(
-          decoded['exportedAt'] as String? ?? '',
-        )?.toLocal(),
+        exportedAt: DateTime.tryParse(decoded['exportedAt'] as String? ?? '')
+            ?.toLocal(),
       );
     } on BackupFormatException {
       rethrow;
