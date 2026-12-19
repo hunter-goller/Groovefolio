@@ -7,7 +7,6 @@ import 'package:vinyl_app/repositories/album_repository.dart';
 import 'package:vinyl_app/services/discogs/discogs_providers.dart';
 import 'package:vinyl_app/services/nfc/nfc_intent_play_handler.dart';
 import 'package:vinyl_app/services/nfc/nfc_play_logging_service.dart';
-import 'package:vinyl_app/services/nfc/nfc_service.dart';
 import 'package:vinyl_app/types/side_played.dart';
 
 void main() {
@@ -55,10 +54,7 @@ void main() {
       final playLogger = _FakePlayLogger();
       var protected = false;
       final handler = NfcIntentPlayHandler(
-        NfcPlayLoggingService(
-          nfcService: const _UnusedNfcScanner(),
-          playLogger: playLogger,
-        ),
+        NfcPlayLoggingService(playLogger: playLogger),
         repository,
         () => protected,
       );
@@ -131,7 +127,6 @@ class _Fixture {
       playLogger = _FakePlayLogger() {
     handler = NfcIntentPlayHandler(
       NfcPlayLoggingService(
-        nfcService: const _UnusedNfcScanner(),
         playLogger: playLogger,
         now: () => DateTime.utc(2026, 9, 8, 12),
         elapsed: () => elapsed,
@@ -212,14 +207,5 @@ class _FakePlayLogger implements INfcPlayLogger {
       sidePlayed: side,
       createdAt: playedAt.toUtc().toIso8601String(),
     );
-  }
-}
-
-class _UnusedNfcScanner implements INfcAlbumScanner {
-  const _UnusedNfcScanner();
-
-  @override
-  Stream<String> startScan({Duration timeout = const Duration(seconds: 20)}) {
-    throw UnimplementedError();
   }
 }

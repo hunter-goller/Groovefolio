@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vinyl_app/db/app_database.dart';
 import 'package:vinyl_app/features/albums/screens/add_record_screen.dart';
+import 'package:vinyl_app/providers/album_providers.dart';
 import 'package:vinyl_app/providers/repository_providers.dart';
 import 'package:vinyl_app/repositories/discogs_release_link_repository.dart';
 import 'package:vinyl_app/routing/app_routes.dart';
@@ -164,6 +165,73 @@ void main() {
 
     expect(find.text('Title is required'), findsOneWidget);
     expect(find.text('Artist is required'), findsOneWidget);
+  });
+
+  group('a new record shows in Collection', () {
+    Future<ProviderContainer> addRecord(
+      WidgetTester tester, {
+      String? genre,
+      String search = '',
+    }) async {
+      await tester.pumpWidget(_testApp());
+      await tester.pumpAndSettle();
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(AddRecordScreen)),
+      );
+      container.read(collectionFiltersProvider.notifier)
+        ..setGenre(genre)
+        ..setSearchQuery(search)
+        ..setSort(CollectionSort.alphabetical);
+      for (final (key, text) in [
+        ('add-record-title', 'Blue Train'),
+        ('add-record-artist', 'John Coltrane'),
+      ]) {
+        await tester.enterText(
+          find.descendant(
+            of: find.byKey(Key(key)),
+            matching: find.byType(TextFormField),
+          ),
+          text,
+        );
+      }
+      tester.testTextInput.hide();
+      await tester.ensureVisible(find.text('Add to collection'));
+      await tester.tap(find.text('Add to collection'));
+      await tester.pumpAndSettle();
+      return container;
+    }
+
+    testWidgets('a genre filter it would fail is turned off', (tester) async {
+      final container = await addRecord(tester, genre: 'Pop');
+      final filters = container.read(collectionFiltersProvider);
+      expect(filters.genre, isNull);
+      expect(
+        filters.sort,
+        CollectionSort.alphabetical,
+        reason: 'sorting is kept',
+      );
+    });
+
+    testWidgets('a search it would fail is cleared', (tester) async {
+      final container = await addRecord(tester, search: 'nirvana');
+      expect(container.read(collectionFiltersProvider).searchQuery, isEmpty);
+    });
+
+    testWidgets('a search it matches is kept', (tester) async {
+      final container = await addRecord(tester, search: 'coltrane');
+      expect(container.read(collectionFiltersProvider).searchQuery, 'coltrane');
+    });
+  });
+
+  testWidgets('example text says it is an example', (tester) async {
+    await tester.pumpWidget(_testApp());
+    await tester.pumpAndSettle();
+    expect(find.text('e.g. Blue Train'), findsOneWidget);
+    expect(find.text('e.g. 1957'), findsOneWidget);
+    for (final theme in [AppTheme.light, AppTheme.dark]) {
+      final hint = theme.inputDecorationTheme.hintStyle!.color!;
+      expect(hint.a, lessThan(1), reason: 'hints are muted');
+    }
   });
 
   testWidgets('creates artist and album then returns to Collection', (

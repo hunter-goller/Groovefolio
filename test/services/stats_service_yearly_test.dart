@@ -28,7 +28,8 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      final years = await container.read(statsServiceProvider).getPlaysByYear();
+      final years = (await container.read(statsServiceProvider).loadSnapshot())
+          .playsByYear();
 
       expect(years.map((item) => item.year), [2023, 2024, 2025, 2026]);
       expect(years.map((item) => item.playCount), [1, 2, 1, 3]);
@@ -47,7 +48,7 @@ void main() {
     addTearDown(container.dispose);
 
     expect(
-      await container.read(statsServiceProvider).getPlaysByYear(),
+      (await container.read(statsServiceProvider).loadSnapshot()).playsByYear(),
       isEmpty,
     );
   });

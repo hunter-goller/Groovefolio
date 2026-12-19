@@ -58,7 +58,7 @@ void main() {
           now: () => DateTime.parse('2026-08-15T12:00:00.000Z'),
         );
 
-        final summary = await service.getCollectionSummary();
+        final summary = (await service.loadSnapshot()).collectionSummary();
 
         expect(summary.totalAlbums, 3);
         expect(summary.playedAlbums, 2);
@@ -84,8 +84,8 @@ void main() {
           now: () => DateTime.parse('2026-08-15T12:00:00.000Z'),
         );
 
-        final emptySummary = await empty.getCollectionSummary();
-        final freshSummary = await fresh.getCollectionSummary();
+        final emptySummary = (await empty.loadSnapshot()).collectionSummary();
+        final freshSummary = (await fresh.loadSnapshot()).collectionSummary();
 
         expect(emptySummary.averagePlaysPerWeek, 0);
         expect(emptySummary.playedAlbums, 0);
@@ -109,14 +109,14 @@ void main() {
           ],
         );
 
-        final ranked = await service.getMostPlayedAlbums(2);
+        final ranked = (await service.loadSnapshot()).mostPlayedAlbums(2);
 
         expect(ranked, hasLength(2));
         expect(ranked[0].album.title, 'Abbey Road');
         expect(ranked[0].playCount, 2);
         expect(ranked[1].album.title, 'Blue Train');
         expect(ranked[1].playCount, 2);
-        expect(await service.getMostPlayedAlbums(0), isEmpty);
+        expect((await service.loadSnapshot()).mostPlayedAlbums(0), isEmpty);
       },
     );
 
@@ -132,7 +132,7 @@ void main() {
         ],
       );
 
-      final artists = await service.getMostPlayedArtists();
+      final artists = (await service.loadSnapshot()).mostPlayedArtists();
 
       expect(artists, hasLength(3));
       expect(artists[0].artistId, 'artist-coltrane');
@@ -155,7 +155,7 @@ void main() {
         ],
       );
 
-      final months = await service.getPlaysByMonth(2026);
+      final months = (await service.loadSnapshot()).playsByMonth(2026);
 
       expect(months, hasLength(12));
       expect(months[0].month, 1);
@@ -181,7 +181,7 @@ void main() {
           },
         );
 
-        final stats = await service.getGenreBreakdown();
+        final stats = (await service.loadSnapshot()).genreBreakdown();
 
         expect(stats, hasLength(2));
         expect(stats[0].genre, jazz);
@@ -215,7 +215,7 @@ void main() {
           },
         );
 
-        final stats = await service.getGenreBreakdown();
+        final stats = (await service.loadSnapshot()).genreBreakdown();
 
         expect(stats.map((stat) => stat.genre.name), ['Jazz', 'Rock']);
         expect(stats.map((stat) => stat.playCount), [1, 1]);
@@ -238,69 +238,8 @@ void main() {
           plays: [_play('play-1', kindOfBlue.id, '2026-08-01T12:00:00.000Z')],
         );
 
-        expect(await noPlays.getGenreBreakdown(), isEmpty);
-        expect(await noGenres.getGenreBreakdown(), isEmpty);
-      },
-    );
-
-    test(
-      'album stats returns totals, side counts, and first/last plays',
-      () async {
-        final service = _service(
-          albums: [kindOfBlue],
-          plays: [
-            _play(
-              'play-1',
-              kindOfBlue.id,
-              '2026-08-10T12:00:00.000Z',
-              side: SidePlayed.sideB,
-            ),
-            _play(
-              'play-2',
-              kindOfBlue.id,
-              '2026-08-08T12:00:00.000Z',
-              side: SidePlayed.full,
-            ),
-            _play(
-              'play-3',
-              kindOfBlue.id,
-              '2026-08-09T12:00:00.000Z',
-              side: SidePlayed.sideA,
-            ),
-            _play(
-              'play-4',
-              kindOfBlue.id,
-              '2026-08-11T12:00:00.000Z',
-              side: SidePlayed.full,
-            ),
-          ],
-        );
-
-        final stats = await service.getAlbumStats(kindOfBlue.id);
-
-        expect(stats, isNotNull);
-        expect(stats!.totalPlays, 4);
-        expect(stats.fullAlbumPlays, 2);
-        expect(stats.sideAPlays, 1);
-        expect(stats.sideBPlays, 1);
-        expect(stats.firstPlayedAt, DateTime.parse('2026-08-08T12:00:00.000Z'));
-        expect(stats.lastPlayedAt, DateTime.parse('2026-08-11T12:00:00.000Z'));
-      },
-    );
-
-    test(
-      'album stats handles zero plays, missing album, and blank id',
-      () async {
-        final service = _service(albums: [kindOfBlue], plays: const []);
-
-        final zero = await service.getAlbumStats(kindOfBlue.id);
-
-        expect(zero, isNotNull);
-        expect(zero!.totalPlays, 0);
-        expect(zero.firstPlayedAt, isNull);
-        expect(zero.lastPlayedAt, isNull);
-        expect(await service.getAlbumStats('missing'), isNull);
-        await expectLater(service.getAlbumStats('   '), throwsArgumentError);
+        expect((await noPlays.loadSnapshot()).genreBreakdown(), isEmpty);
+        expect((await noGenres.loadSnapshot()).genreBreakdown(), isEmpty);
       },
     );
 
@@ -321,9 +260,9 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      final summary = await container
-          .read(statsServiceProvider)
-          .getCollectionSummary();
+      final summary =
+          (await container.read(statsServiceProvider).loadSnapshot())
+              .collectionSummary();
 
       expect(summary.totalAlbums, 2);
       expect(summary.totalPlays, 1);

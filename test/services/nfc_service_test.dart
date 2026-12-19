@@ -103,40 +103,12 @@ void main() {
     expect(fixture.platform.finishCalls, 1);
   });
 
-  test(
-    'startScan emits the registered album ID instead of the tag ID',
-    () async {
-      final fixture = _Fixture();
-      await fixture.repository.create(
-        albumId: 'album-1',
-        nfcTagId: '04A7392B916180',
-      );
-
-      final result = await fixture.service.startScan().single;
-
-      expect(result, 'album-1');
-      expect(result, isNot(contains('04A739')));
-      expect(fixture.platform.finishCalls, 1);
-    },
-  );
-
-  test('startScan surfaces an unregistered tag as a typed failure', () async {
-    final fixture = _Fixture();
-
-    await expectLater(
-      fixture.service.startScan(),
-      emitsError(_nfcFailure(NfcFailure.unregisteredTag)),
-    );
-
-    expect(fixture.platform.finishCalls, 1);
-  });
-
   test('disabled NFC prevents polling and returns a typed failure', () async {
     final fixture = _Fixture(availability: NfcAvailabilityState.disabled);
 
     await expectLater(
-      fixture.service.startScan(),
-      emitsError(_nfcFailure(NfcFailure.disabled)),
+      fixture.service.writeTag('album-1'),
+      throwsA(_nfcFailure(NfcFailure.disabled)),
     );
 
     expect(fixture.platform.pollCalls, 0);
@@ -147,10 +119,12 @@ void main() {
     final pollCompleter = Completer<NfcPlatformTag>();
     final fixture = _Fixture(pollCompleter: pollCompleter);
 
-    final error = fixture.service.startScan().single.then<Object?>(
-      (_) => null,
-      onError: (Object error, StackTrace _) => error,
-    );
+    final error = fixture.service
+        .writeTag('album-1')
+        .then<Object?>(
+          (_) => null,
+          onError: (Object error, StackTrace _) => error,
+        );
     await Future<void>.delayed(Duration.zero);
 
     await fixture.service.stopScan();
@@ -168,12 +142,7 @@ void main() {
         pollCompleter: pollCompleter,
         elapsed: () => elapsed,
       );
-      await fixture.repository.create(
-        albumId: 'album-1',
-        nfcTagId: normalizeNfcTagIdentifier(fixture.platform.tag.identifier),
-      );
-
-      final scan = fixture.service.startScan().single;
+      final scan = fixture.service.writeTag('album-1');
       await Future<void>.delayed(Duration.zero);
       expect(fixture.service.shouldSuppressAutomaticIntent, isTrue);
       expect(fixture.platform.foregroundIntentGateActive, isTrue);
@@ -219,15 +188,18 @@ void main() {
     expect(() => nfcAlbumUri('album/other'), throwsArgumentError);
   });
 
-  test('a written tag scans back to the same album', () async {
+  test('a written tag is linked to its album, by the tag ID', () async {
     final fixture = _Fixture();
 
     await fixture.service.writeTag('album-1');
-    final albumId = await fixture.service.startScan().single;
 
-    expect(albumId, 'album-1');
     expect(fixture.repository.createdTags, hasLength(1));
-    expect(fixture.platform.finishCalls, 2);
+    final linked = await fixture.repository.findByAlbum('album-1');
+    expect(
+      linked?.nfcTagId,
+      normalizeNfcTagIdentifier(fixture.platform.tag.identifier),
+    );
+    expect(fixture.platform.finishCalls, 1);
   });
 
   test(
