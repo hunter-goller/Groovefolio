@@ -4,6 +4,9 @@ All notable Groovefolio changes are recorded here. Historical ticket IDs retain 
 
 ## Unreleased
 
+### Releases
+- CI checks the version in `pubspec.yaml`: on pull requests the version code (after `+`) can't go down, and a tagged release must have a higher version code than the previous release, since Google Play rejects one it has seen before. `docs/development/release-process.md` has a short checklist for every release.
+
 ### Polish
 - Example text in empty fields is muted, and Add record's examples start with “e.g.”, so they no longer look like something already typed.
 - Discover's favourite-artist lines wrap at large text sizes instead of being cut off.
