@@ -26,7 +26,9 @@ class GenreChipInput extends StatelessWidget {
 
     return Wrap(
       spacing: tokens.space8,
-      runSpacing: tokens.space8,
+      // Each chip's touch area is already 48 dp tall, which leaves the same
+      // gap between rows of pills as before.
+      runSpacing: 0,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         for (final genre in genres)
@@ -35,22 +37,45 @@ class GenreChipInput extends StatelessWidget {
             removable: true,
             onRemove: () => _removeGenre(genre),
           ),
-        ActionChip(
-          key: const Key('genre-add-chip'),
-          avatar: const Icon(Icons.add_rounded, size: 16),
-          label: const Text('Add genre'),
-          onPressed: () => _openPicker(context),
-          side: BorderSide(color: tokens.textMuted.withValues(alpha: 0.28)),
-          backgroundColor: Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+        // The compact chip's own touch area is 40 dp; this makes it 48 dp,
+        // which Android asks of anything tappable.
+        Semantics(
+          button: true,
+          label: 'Add genre',
+          onTap: () => _openPicker(context),
+          excludeSemantics: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _openPicker(context),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Center(
+                widthFactor: 1,
+                child: ActionChip(
+                  key: const Key('genre-add-chip'),
+                  avatar: const Icon(Icons.add_rounded, size: 16),
+                  label: const Text('Add genre'),
+                  onPressed: () => _openPicker(context),
+                  side: BorderSide(
+                    color: tokens.textMuted.withValues(alpha: 0.28),
+                  ),
+                  backgroundColor: Colors.transparent,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  labelStyle: context.theme.textTheme.labelMedium?.copyWith(
+                    color: tokens.textMuted,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 0,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+            ),
           ),
-          labelStyle: context.theme.textTheme.labelMedium?.copyWith(
-            color: tokens.textMuted,
-            fontWeight: FontWeight.w500,
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
-          visualDensity: VisualDensity.compact,
         ),
       ],
     );

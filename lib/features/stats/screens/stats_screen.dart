@@ -205,13 +205,13 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                 style: ButtonStyle(
                   backgroundColor: WidgetStateProperty.resolveWith((states) {
                     if (states.contains(WidgetState.selected)) {
-                      return AppThemeTokens.accent.withValues(alpha: 0.18);
+                      return AppThemeTokens.accent.withValues(alpha: 0.12);
                     }
                     return Colors.transparent;
                   }),
                   foregroundColor: WidgetStateProperty.resolveWith((states) {
                     if (states.contains(WidgetState.selected)) {
-                      return AppThemeTokens.accent;
+                      return tokens.accentText;
                     }
                     return tokens.text;
                   }),
@@ -569,7 +569,7 @@ class _FirstVinylCard extends StatelessWidget {
                   Text(
                     'FIRST VINYL',
                     style: context.theme.textTheme.labelSmall?.copyWith(
-                      color: AppThemeTokens.accent,
+                      color: tokens.accentText,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.7,
                     ),
@@ -1074,7 +1074,7 @@ class _RankedAlbumRow extends StatelessWidget {
           child: Text(
             '$rank',
             style: context.theme.textTheme.titleMedium?.copyWith(
-              color: AppThemeTokens.accent,
+              color: tokens.accentText,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -1145,7 +1145,7 @@ class _RankedArtistRow extends StatelessWidget {
           child: Text(
             '$rank',
             style: context.theme.textTheme.titleMedium?.copyWith(
-              color: AppThemeTokens.accent,
+              color: tokens.accentText,
               fontWeight: FontWeight.w800,
             ),
           ),
