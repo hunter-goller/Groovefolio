@@ -6,9 +6,8 @@ void main() {
   test(
     'Android manifest declares optional NFC and the album intent filter',
     () {
-      final manifest = File(
-        'android/app/src/main/AndroidManifest.xml',
-      ).readAsStringSync();
+      final manifest = File('android/app/src/main/AndroidManifest.xml')
+          .readAsStringSync();
 
       expect(manifest, contains('android.permission.NFC'));
       expect(manifest, contains('android.permission.POST_NOTIFICATIONS'));
@@ -17,9 +16,10 @@ void main() {
       expect(manifest, contains('android.nfc.action.NDEF_DISCOVERED'));
       expect(manifest, contains('android:scheme="groovefolio"'));
       expect(manifest, contains('android:host="album"'));
-      final activities = RegExp(
-        r'<activity\b[^>]*>[\s\S]*?</activity>',
-      ).allMatches(manifest).map((match) => match.group(0)!).toList();
+      final activities = RegExp(r'<activity\b[^>]*>[\s\S]*?</activity>')
+          .allMatches(manifest)
+          .map((match) => match.group(0)!)
+          .toList();
       String activity(String name) => activities.singleWhere(
         (element) => element.contains('android:name=".$name"'),
       );
@@ -81,9 +81,10 @@ void main() {
                 .map((match) => match.group(0)!)
                 .where((filter) => filter.contains('NDEF_DISCOVERED'));
         for (final filter in ndefFilters) {
-          final data = RegExp(
-            r'<data\b[^>]*/>',
-          ).allMatches(filter).map((match) => match.group(0)!).toList();
+          final data = RegExp(r'<data\b[^>]*/>')
+              .allMatches(filter)
+              .map((match) => match.group(0)!)
+              .toList();
           expect(
             data,
             hasLength(1),

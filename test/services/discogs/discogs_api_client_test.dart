@@ -1,10 +1,12 @@
 import 'dart:convert';
 import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vinyl_app/services/backend/backend_transport.dart';
 import 'package:vinyl_app/services/backend/installation_session.dart';
 import 'package:vinyl_app/services/discogs/discogs_api_client.dart';
 import 'package:vinyl_app/services/discogs/discogs_models.dart';
+
 import '../backend/backend_test_support.dart';
 
 void main() {
@@ -104,9 +106,9 @@ void main() {
         'Blue Train',
       );
       expect(
-        (await api.searchReleasesByBarcode(
-          barcode: '074643377512',
-        )).single.releaseId,
+        (await api.searchReleasesByBarcode(barcode: '074643377512'))
+            .single
+            .releaseId,
         12,
       );
       expect((await api.release(releaseId: 12)).tracks.single.side, 'A');

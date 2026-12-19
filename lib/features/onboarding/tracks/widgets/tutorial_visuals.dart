@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:vinyl_app/features/onboarding/tracks/tutorial_track.dart';
 
 const goldLight = Color(0xFFF6C35B);
@@ -193,9 +193,8 @@ class BadgeMedal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = Theme.of(
-      context,
-    ).colorScheme.onSurface.withValues(alpha: 0.12);
+    final muted = Theme.of(context).colorScheme.onSurface
+        .withValues(alpha: 0.12);
     return Semantics(
       label: earned
           ? '${track.badge} badge'
@@ -229,9 +228,8 @@ class BadgeMedal extends StatelessWidget {
             size: size * 0.5,
             color: earned
                 ? Colors.white
-                : Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withValues(alpha: 0.4),
+                : Theme.of(context).colorScheme.onSurface
+                      .withValues(alpha: 0.4),
           ),
         ),
       ),

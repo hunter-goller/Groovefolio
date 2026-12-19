@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:vinyl_app/theme/app_theme.dart';
 import 'package:vinyl_app/widgets/shared/resilient_image.dart';
 
@@ -89,9 +89,12 @@ void main() {
     final source = MemoryImage(Uint8List.fromList(const [1]));
     final sizes = {
       for (final box in [52.0, 56.0, 58.0])
-        (decodeSizedImage(source, width: box, height: box, devicePixelRatio: 3)
-                as ResizeImage)
-            .width,
+        (decodeSizedImage(
+          source,
+          width: box,
+          height: box,
+          devicePixelRatio: 3,
+        ) as ResizeImage).width,
     };
     expect(sizes, {192});
   });

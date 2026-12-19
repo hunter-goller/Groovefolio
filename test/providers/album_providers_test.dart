@@ -314,9 +314,8 @@ void main() {
           .setSearchQuery('  COLTRANE ');
 
       expect(
-        (await container.read(
-          visibleCollectionProvider.future,
-        )).map((row) => row.id),
+        (await container.read(visibleCollectionProvider.future))
+            .map((row) => row.id),
         [blueTrain.id],
       );
     });
@@ -396,9 +395,8 @@ void main() {
         addTearDown(subscription.close);
 
         expect(
-          (await container.read(
-            albumsProvider.future,
-          )).map((album) => album.id),
+          (await container.read(albumsProvider.future))
+              .map((album) => album.id),
           [kindOfBlue.id],
         );
 

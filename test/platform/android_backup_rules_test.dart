@@ -18,9 +18,8 @@ void main() {
   test(
     'Android manifest disables automatic backup and references both rules',
     () async {
-      final manifest = await File(
-        'android/app/src/main/AndroidManifest.xml',
-      ).readAsString();
+      final manifest = await File('android/app/src/main/AndroidManifest.xml')
+          .readAsString();
 
       expect(manifest, contains('android:allowBackup="false"'));
       expect(
@@ -35,9 +34,8 @@ void main() {
   );
 
   test('Android 11 and earlier rules exclude every backup domain', () async {
-    final rules = await File(
-      'android/app/src/main/res/xml/backup_rules.xml',
-    ).readAsString();
+    final rules = await File('android/app/src/main/res/xml/backup_rules.xml')
+        .readAsString();
 
     expect(rules, contains('<full-backup-content>'));
     for (final domain in _backupDomains) {

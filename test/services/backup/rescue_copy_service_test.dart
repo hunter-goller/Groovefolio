@@ -52,9 +52,9 @@ void main() {
       expect(copy.keys, isNot(contains('unrelated.txt')));
       expect(copy.keys.where((name) => name.contains('nested')), isEmpty);
 
-      final manifest =
-          jsonDecode(utf8.decode(copy[RescueCopyFormat.manifestName]!))
-              as Map<String, Object?>;
+      final manifest = jsonDecode(
+        utf8.decode(copy[RescueCopyFormat.manifestName]!),
+      ) as Map<String, Object?>;
       expect(manifest['format'], RescueCopyFormat.name);
       expect(manifest['formatVersion'], 1);
       expect(manifest['databaseFiles'], [

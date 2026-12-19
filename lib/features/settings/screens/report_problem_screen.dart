@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:vinyl_app/services/app_info_service.dart';
 import 'package:vinyl_app/services/diagnostics/error_log.dart';
 import 'package:vinyl_app/services/diagnostics/problem_report.dart';

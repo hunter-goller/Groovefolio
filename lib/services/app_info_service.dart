@@ -19,13 +19,11 @@ class AppBuildInfo {
 /// Settings can omit the version row without failing the rest of the screen.
 final appBuildInfoProvider = FutureProvider<AppBuildInfo?>((ref) async {
   try {
-    final result = await const MethodChannel(
-      'app.groovefolio/app_info',
-    ).invokeMapMethod<String, Object?>('getVersion');
-    if (result case {
-      'version': final String version,
-      'build': final String build,
-    } when version.isNotEmpty && build.isNotEmpty) {
+    final result = await const MethodChannel('app.groovefolio/app_info')
+        .invokeMapMethod<String, Object?>('getVersion');
+    if (result
+        case {'version': final String version, 'build': final String build}
+        when version.isNotEmpty && build.isNotEmpty) {
       return AppBuildInfo(version, build, device: _device(result));
     }
   } on Object {
