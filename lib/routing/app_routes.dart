@@ -12,6 +12,7 @@ abstract final class AppRoutes {
   static const logPlay = '/play/log';
   static const settings = '/settings';
   static const nfcHelp = '/settings/nfc-help';
+  static const reportProblem = '/settings/report-problem';
   static const tutorial = '/tutorial';
   static const tutorialGold = '/tutorial/gold';
   static const discogsCollectionImport = '/settings/discogs/import';

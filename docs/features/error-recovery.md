@@ -16,7 +16,24 @@ An error message should explain what failed and what the user can do next. It mu
 | Discogs batch import | Import screen/service | Previously committed records remain. Refresh cached collection reads on success and failure; Retry refreshes identity and preview before another import. |
 | Physical NFC writing | `NfcWriteDialog` / `NfcService` | Keep the current typed device messages, retry and Skip behavior. The old `NFCPrompt` prototype is gone. |
 
-`logAppError` writes diagnostic exception/stack details only in debug mode. Friendly UI copy is separate; release/profile builds omit this helper's output. It is not a remote crash-reporting service. Do not add credentials, callback URLs, authorization headers, or personal records to diagnostic messages.
+`logAppError` prints exception/stack details in debug builds. Friendly UI copy is separate. Do not add credentials, callback URLs, authorization headers, or personal records to diagnostic messages.
+
+## Error log and Report a problem (APP-10)
+
+Groovefolio keeps a short log of errors **on the phone only**, so testers can send it when something goes wrong. Play Console's Android vitals only shows crashes that kill the app; most Flutter errors (a broken screen, a failed save the app explains) never reach it.
+
+| Part | Implementation |
+|---|---|
+| Unexpected errors | `main.dart` `_keepErrorLog()` sets `FlutterError.onError` (build, layout and paint errors) and `PlatformDispatcher.instance.onError` (errors in async work nothing awaited). Flutter's own handling still runs afterwards. |
+| Handled errors | Every `logAppError` call also adds an entry, with its operation name as **Where**. |
+| Storage | `ErrorLog` in `lib/services/diagnostics/error_log.dart`: `error_log.json` in the app's private support folder. Newest 50 entries; the same error repeating is one entry with a count. Each entry has the time, kind, where, scrubbed error text, the first 25 stack lines, the screen (`/album/:id`, IDs removed) and the app version. A damaged file is dropped. |
+| Scrubbing | `scrubDiagnosticText` replaces links (keeping `package:`/`file:` stack locations), email addresses, `Bearer …`/`token=…`-style values and long token-like strings before anything is saved. |
+| Sending | **Settings → Report a problem** (`ReportProblemScreen`): a note box, **Email support**, **Share another way**, a preview that is exactly the text that's sent, and **Clear saved errors**. The report adds the app version, phone maker/model and Android version from the `app.groovefolio/app_info` channel. **Email support** opens a `mailto:` link to `support.groovefolio@gmail.com` (`supportEmail`) with the report as the message body, cut at 30,000 characters; nothing is sent until the user taps Send in their email app. **Share another way** sends the full report as a `.txt` file through Android's share sheet (`ProblemReportSharer`). |
+| Prompt | If an earlier launch had an unexpected error, the next launch shows one snackbar, “Something went wrong last time. Send a report?”, with **Report**. Errors from the current launch never prompt, and opening the screen counts as seeing it. |
+
+Nothing is sent automatically, and there is no crash-reporting SDK. Native (Kotlin) crashes still appear only in Play Console's Android vitals. Uninstalling or clearing storage removes the log; Android backup is off.
+
+To check it on a phone, run a debug or profile build with `--dart-define=GROOVEFOLIO_SIMULATE_UNEXPECTED_ERROR=true`: it throws an uncaught error five seconds after launch (release builds ignore the flag). Settings → Report a problem then shows one error. Close the app fully, start it again (with or without the flag) and confirm “Something went wrong last time” appears once; **Report** opens the screen. Share the report to yourself and read it. For a handled error, try **Restore** with a file that isn't a backup.
 
 ## Debugging
 

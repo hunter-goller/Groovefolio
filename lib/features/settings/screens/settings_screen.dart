@@ -8,6 +8,7 @@ import 'package:vinyl_app/features/settings/screens/nfc_help_screen.dart';
 import 'package:vinyl_app/features/settings/widgets/discogs_connection_card.dart';
 import 'package:vinyl_app/features/settings/widgets/settings_preferences.dart';
 import 'package:vinyl_app/routing/app_routes.dart';
+import 'package:vinyl_app/services/diagnostics/error_log.dart';
 import 'package:vinyl_app/services/discogs/discogs_models.dart';
 import 'package:vinyl_app/services/discogs/discogs_providers.dart';
 import 'package:vinyl_app/theme/theme_helpers.dart';
@@ -138,6 +139,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                   onTap: () => context.push(AppRoutes.nfcHelp),
                 ),
               ),
+            Card(
+              child: ListenableBuilder(
+                listenable: ref.watch(errorLogProvider),
+                builder: (context, _) {
+                  final saved = ref.read(errorLogProvider).entries.length;
+                  return ListTile(
+                    key: const Key('settings-report-problem'),
+                    leading: const Icon(Icons.bug_report_outlined),
+                    title: const Text('Report a problem'),
+                    subtitle: Text(
+                      saved == 0
+                          ? 'Send a note, plus the error log if there is one.'
+                          : '$saved ${saved == 1 ? 'error' : 'errors'} saved '
+                                'on this phone. Nothing is sent unless you '
+                                'share it.',
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => context.push(AppRoutes.reportProblem),
+                  );
+                },
+              ),
+            ),
             const SettingsPreferences(),
           ],
         ),

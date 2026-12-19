@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vinyl_app/features/settings/screens/settings_screen.dart';
+import 'package:vinyl_app/services/diagnostics/error_log.dart';
 import 'package:vinyl_app/services/discogs/discogs_config.dart';
 import 'package:vinyl_app/services/discogs/discogs_models.dart';
 import 'package:vinyl_app/services/discogs/discogs_providers.dart';
@@ -173,6 +174,40 @@ void main() {
     expect(find.byKey(const Key('developer-reset-local-data')), findsNothing);
     expect(find.text('Developer'), findsNothing);
     expect(find.text('Reset local app data'), findsNothing);
+  });
+
+  testWidgets('Report a problem shows how many errors are saved', (
+    tester,
+  ) async {
+    final log = ErrorLog(store: MemoryErrorLogStore());
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          discogsConfigProvider.overrideWithValue(const DiscogsConfig()),
+          discogsAccountProvider.overrideWithValue(
+            const AsyncData<DiscogsAccount?>(null),
+          ),
+          errorLogProvider.overrideWithValue(log),
+        ],
+        child: MaterialApp(theme: AppTheme.light, home: const SettingsScreen()),
+      ),
+    );
+    await tester.pump();
+    final tile = find.byKey(const Key('settings-report-problem'));
+    await tester.scrollUntilVisible(tile, 200);
+    expect(
+      find.text('Send a note, plus the error log if there is one.'),
+      findsOneWidget,
+    );
+
+    log.record(ErrorKind.unexpected, 'widgets library', StateError('boom'));
+    await tester.pump();
+    expect(
+      find.text(
+        '1 error saved on this phone. Nothing is sent unless you share it.',
+      ),
+      findsOneWidget,
+    );
   });
 }
 
