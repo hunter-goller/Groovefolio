@@ -4,7 +4,20 @@ Settings → **Data** has two actions. Both stay on the device unless the user c
 
 ## Back up collection
 
-Creates one `.zip` file and opens Android's system **Save** dialog (Storage Access Framework), so the user picks the destination: Downloads, Google Drive or any other installed document provider. No storage permission is needed. The suggested name is `groovefolio-backup-YYYY-MM-DD.zip`.
+Creates one `.zip` file and asks where it should go:
+
+- **Share** opens Android's share sheet (Google Drive, email, Quick Share or any other app). This is the safest choice, because the copy is kept off the phone.
+- **Save to this phone** opens Android's system **Save** dialog (Storage Access Framework). That dialog only lists apps that offer it, which is often just Downloads.
+
+No storage permission is needed. The suggested name is `groovefolio-backup-YYYY-MM-DD.zip`.
+
+## Backup reminder
+
+`lib/features/settings/backup_reminder.dart`. Everything lives only on the phone and Android backup is off, so the app reminds people to back up.
+
+- **Settings → Back up collection** shows “Last backed up 3 weeks ago” (or “Not backed up yet”). The date is saved when a backup is shared or saved (a dismissed share sheet doesn't count). After a restore it's set to the restored file's own date, if that's newer, since that file is a backup kept off the phone.
+- **Collection** shows a “Back up your collection” card when there are at least 5 records and either there has never been a backup and the first record was added a week or more ago, or the last backup is 30 days or older. **Back up** opens Settings with the backup choice already showing (`/settings?backup=now`). **Not now** hides the card for 14 days.
+- Both dates are kept in secure storage (`groovefolio.backup.last`, `groovefolio.backup.reminderSnoozedUntil`). If storage can't be read, Settings shows no date and Collection shows no card.
 
 ## Restore from backup
 

@@ -11,6 +11,9 @@ abstract final class AppRoutes {
   static const editAlbum = '/album/:id/edit';
   static const logPlay = '/play/log';
   static const settings = '/settings';
+
+  /// Settings, opening the backup choice straight away.
+  static const settingsBackUpNow = '/settings?backup=now';
   static const nfcHelp = '/settings/nfc-help';
   static const reportProblem = '/settings/report-problem';
   static const tutorial = '/tutorial';

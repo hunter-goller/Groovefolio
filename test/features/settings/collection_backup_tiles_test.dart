@@ -9,6 +9,7 @@ import 'package:vinyl_app/db/app_database.dart';
 import 'package:vinyl_app/features/onboarding/tracks/tutorial_progress.dart';
 import 'package:vinyl_app/features/onboarding/tracks/tutorial_progress_store.dart';
 import 'package:vinyl_app/features/onboarding/tracks/tutorial_track.dart';
+import 'package:vinyl_app/features/settings/backup_reminder.dart';
 import 'package:vinyl_app/features/settings/widgets/collection_backup_tiles.dart';
 import 'package:vinyl_app/services/artwork_storage_service.dart';
 import 'package:vinyl_app/services/backup/backup_file_gateway.dart';
@@ -16,6 +17,7 @@ import 'package:vinyl_app/services/backup/collection_backup_service.dart';
 import 'package:vinyl_app/types/side_played.dart';
 
 import '../../support/tutorial_test_support.dart';
+import 'backup_reminder_test.dart' show MemoryBackupReminderStore;
 
 class _FakeGateway implements BackupFileGateway {
   String? savedName;
@@ -53,6 +55,7 @@ void main() {
   late CollectionBackupService service;
   late _FakeGateway gateway;
   late IntroSeenTutorialStore tutorial;
+  late MemoryBackupReminderStore reminders;
 
   setUp(() async {
     docs = await Directory.systemTemp.createTemp('groovefolio_backup_ui');
@@ -65,6 +68,7 @@ void main() {
       clock: () => DateTime(2026, 11, 22),
     );
     gateway = _FakeGateway();
+    reminders = MemoryBackupReminderStore();
   });
 
   tearDown(() async {
@@ -108,6 +112,8 @@ void main() {
         overrides: [
           collectionBackupServiceProvider.overrideWithValue(service),
           backupFileGatewayProvider.overrideWithValue(gateway),
+          backupReminderStoreProvider.overrideWithValue(reminders),
+          backupClockProvider.overrideWithValue(() => DateTime(2026, 12, 19)),
           tutorialProgressStoreProvider.overrideWithValue(tutorial),
           tutorialEvidenceReaderProvider.overrideWithValue(
             () async =>
@@ -164,6 +170,36 @@ void main() {
     );
     await earnedBadge(tester);
     expect(tutorial.saved.completed, contains(TutorialTrack.backup));
+    expect(reminders.last, DateTime(2026, 12, 19));
+    expect(find.textContaining('Last backed up today.'), findsOneWidget);
+  });
+
+  testWidgets('shows when the collection was last backed up', (tester) async {
+    reminders.last = DateTime(2026, 11, 28);
+    await pump(tester);
+    await tester.pump();
+    expect(find.textContaining('Last backed up 3 weeks ago.'), findsOneWidget);
+  });
+
+  testWidgets('opens the backup choice when asked to from Collection', (
+    tester,
+  ) async {
+    tutorial = IntroSeenTutorialStore();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          collectionBackupServiceProvider.overrideWithValue(service),
+          backupFileGatewayProvider.overrideWithValue(gateway),
+          backupReminderStoreProvider.overrideWithValue(reminders),
+          tutorialProgressStoreProvider.overrideWithValue(tutorial),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(body: CollectionBackupTiles(startBackup: true)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Where should the backup go?'), findsOneWidget);
   });
 
   testWidgets('closing the share sheet earns nothing and says nothing', (
@@ -175,6 +211,7 @@ void main() {
     await backUpTo(tester, 'backup-share');
 
     expect(find.textContaining('Backup ready'), findsNothing);
+    expect(reminders.last, isNull);
     await earnedBadge(tester);
     expect(tutorial.saved.completed, isNot(contains(TutorialTrack.backup)));
   });
@@ -234,7 +271,11 @@ void main() {
 
     expect(find.text('Restored 1 record and 1 play.'), findsOneWidget);
     final albums = await tester.runAsync(() => db.select(db.albums).get());
-    expect(albums!.single.title, 'Pastel Blues');
+    expect(
+      albums!.single.title,
+      'Pastel Blues',
+    ); // The restored file counts as a backup, dated when it was made.
+    expect(reminders.last?.toLocal().day, 22);
   });
 
   testWidgets('Restore reports a file that is not a backup', (tester) async {

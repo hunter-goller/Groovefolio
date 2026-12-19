@@ -4,6 +4,10 @@ All notable Groovefolio changes are recorded here. Historical ticket IDs retain 
 
 ## Unreleased
 
+### Backups
+- Settings → Back up collection shows when you last backed up (“Last backed up 3 weeks ago”).
+- Collection reminds you to back up once you have 5 or more records: a week after you start if you've never backed up, then whenever the last backup is a month old. **Back up** opens the backup choice straight away; **Not now** hides the reminder for two weeks.
+
 ### Polish
 - Example text in empty fields is muted, and Add record's examples start with “e.g.”, so they no longer look like something already typed.
 - Discover's favourite-artist lines wrap at large text sizes instead of being cut off.

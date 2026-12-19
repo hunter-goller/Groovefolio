@@ -87,7 +87,9 @@ GoRouter router(Ref ref) {
           ),
           GoRoute(
             path: AppRoutes.settings,
-            builder: (context, state) => const SettingsScreen(),
+            builder: (context, state) => SettingsScreen(
+              startBackup: state.uri.queryParameters['backup'] == 'now',
+            ),
           ),
           GoRoute(
             path: AppRoutes.tutorial,

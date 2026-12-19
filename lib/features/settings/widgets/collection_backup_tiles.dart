@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vinyl_app/features/onboarding/tracks/spotlight/spotlight_target.dart';
 import 'package:vinyl_app/features/onboarding/tracks/tutorial_session.dart';
+import 'package:vinyl_app/features/settings/backup_reminder.dart';
 import 'package:vinyl_app/features/stats/screens/stats_screen.dart';
 import 'package:vinyl_app/providers/album_providers.dart';
 import 'package:vinyl_app/providers/genre_providers.dart';
@@ -13,7 +14,10 @@ import 'package:vinyl_app/utils/error_reporting.dart';
 
 /// Settings rows to back up the collection to a file and restore it.
 class CollectionBackupTiles extends ConsumerStatefulWidget {
-  const CollectionBackupTiles({super.key});
+  const CollectionBackupTiles({super.key, this.startBackup = false});
+
+  /// Opens the backup choice straight away (from Collection's reminder).
+  final bool startBackup;
 
   @override
   ConsumerState<CollectionBackupTiles> createState() =>
@@ -23,6 +27,21 @@ class CollectionBackupTiles extends ConsumerStatefulWidget {
 class _CollectionBackupTilesState extends ConsumerState<CollectionBackupTiles> {
   /// Disables both rows while a backup or restore is in progress.
   bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.startBackup) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted) return;
+        await Scrollable.ensureVisible(
+          context,
+          duration: const Duration(milliseconds: 300),
+        );
+        if (mounted) await _backUp();
+      });
+    }
+  }
 
   /// Shows the progress bar only while work runs, not behind a dialog.
   bool _working = false;
@@ -53,6 +72,7 @@ class _CollectionBackupTilesState extends ConsumerState<CollectionBackupTiles> {
           ? await gateway.share(name, bytes)
           : await gateway.save(name, bytes);
       if (done) {
+        await ref.read(backupStatusProvider.notifier).recordBackup();
         _show(
           destination == _BackupDestination.share
               ? 'Backup ready. Check it arrived where you sent it.'
@@ -129,6 +149,11 @@ class _CollectionBackupTilesState extends ConsumerState<CollectionBackupTiles> {
       _setWorking(true);
       final result = await service.restore(contents);
       _refreshCollectionViews();
+      // The restored file is itself a backup, kept somewhere off the phone.
+      final exported = contents.summary.exportedAt;
+      if (exported != null) {
+        await ref.read(backupStatusProvider.notifier).recordBackup(exported);
+      }
       _show(
         'Restored ${_count(result.albums, 'record')} and '
         '${_count(result.plays, 'play')}.',
@@ -219,6 +244,7 @@ class _CollectionBackupTilesState extends ConsumerState<CollectionBackupTiles> {
 
   @override
   Widget build(BuildContext context) {
+    final status = ref.watch(backupStatusProvider).value;
     return Column(
       children: [
         SpotlightTarget(
@@ -228,9 +254,10 @@ class _CollectionBackupTilesState extends ConsumerState<CollectionBackupTiles> {
             enabled: !_busy,
             leading: const Icon(Icons.save_alt_outlined),
             title: const Text('Back up collection'),
-            subtitle: const Text(
+            subtitle: Text(
               'A file with your records, plays and covers. Share it to Google '
-              'Drive or email, or save it on this phone.',
+              'Drive or email, or save it on this phone.'
+              '${status == null ? '' : '\n${lastBackupLabel(status.lastBackup, ref.watch(backupClockProvider)())}.'}',
             ),
             onTap: _backUp,
           ),

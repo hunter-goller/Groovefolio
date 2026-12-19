@@ -27,7 +27,10 @@ final privacyPolicyUrlProvider = Provider<Uri?>(
 );
 
 class SettingsPreferences extends ConsumerWidget {
-  const SettingsPreferences({super.key});
+  const SettingsPreferences({super.key, this.startBackup = false});
+
+  /// Passed on to [CollectionBackupTiles.startBackup].
+  final bool startBackup;
 
   Future<void> _open(BuildContext context, WidgetRef ref, Uri uri) async {
     try {
@@ -110,17 +113,17 @@ class SettingsPreferences extends ConsumerWidget {
         const SizedBox(height: 24),
         Text('Data', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 12),
-        const Card(
+        Card(
           child: Column(
             children: [
-              ListTile(
+              const ListTile(
                 leading: Icon(Icons.phone_android_outlined),
                 title: Text('Stored on this device'),
                 subtitle: Text(
                   'Your collection and play history stay here. Manage individual records from Collection. Uninstalling or clearing app data removes local records and history, so back up first.',
                 ),
               ),
-              CollectionBackupTiles(),
+              CollectionBackupTiles(startBackup: startBackup),
             ],
           ),
         ),
