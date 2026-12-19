@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:vinyl_app/routing/app_routes.dart';
 import 'package:vinyl_app/services/recommendation_service.dart';
 import 'package:vinyl_app/theme/theme_helpers.dart';
@@ -759,9 +759,9 @@ class _LowDataCard extends StatelessWidget {
                   FilledButton.icon(
                     key: const Key('discover-log-play'),
                     onPressed: () => context.push(
-                      GoRouterState.of(
-                                context,
-                              ).uri.queryParameters['onboarding'] ==
+                      GoRouterState.of(context)
+                                  .uri
+                                  .queryParameters['onboarding'] ==
                               'true'
                           ? '${AppRoutes.logPlay}?onboarding=true'
                           : AppRoutes.logPlay,
